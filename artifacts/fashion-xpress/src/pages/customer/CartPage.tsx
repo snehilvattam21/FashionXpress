@@ -152,7 +152,7 @@ export function CartPage() {
 
               <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 mb-8">
                 <p className="text-xs text-primary/80 leading-relaxed text-center">
-                  Review the items you've selected for in-store pickup. No upfront payment required. Only pay at the store when you try on and collect.
+                  Review your trial bag (max 5 pieces). We bring them from the local merchant shop in 60–90 minutes. Pay only for what you keep, confirmed with OTP; a small trial fee may apply and is adjusted if you buy. Keep at least 1 piece or the trial/delivery fee applies.
                 </p>
               </div>
 
