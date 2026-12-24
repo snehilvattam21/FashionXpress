@@ -14,7 +14,7 @@ export function CustomerFooter() {
             <span className="font-serif font-bold text-lg md:text-xl tracking-widest uppercase text-white">THE FASHION XPRESS</span>
           </Link>
           <p className="text-muted-foreground text-sm leading-relaxed mb-6">
-            The store comes to you. Experience premium luxury fashion consultations in the comfort of your own home.
+            Your local shops, at your home. Try up to 5 pieces, pay only for what you keep.
           </p>
           <div className="flex gap-4">
             <a href="#" className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center text-white/70 hover:text-primary hover:border-primary transition-colors">
@@ -53,9 +53,9 @@ export function CustomerFooter() {
           <h4 className="font-serif text-lg mb-6 text-white">Contact</h4>
           <ul className="space-y-4 text-sm text-muted-foreground">
             <li>concierge@fashionxpress.com</li>
-            <li>+91 98765 43210</li>
-            <li>Level 42, Luxury Tower, UB City</li>
-            <li>Bengaluru, Karnataka 560001</li>
+            <li>+91 63048 47223</li>
+            <li>6-7 Ground Floor, Bhuktapur</li>
+            <li>Adilabad, Telangana 504001</li>
           </ul>
         </div>
       </div>

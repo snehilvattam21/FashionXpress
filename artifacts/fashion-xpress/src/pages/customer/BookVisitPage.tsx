@@ -25,8 +25,8 @@ type BookingFormValues = z.infer<typeof bookingSchema>;
 const FEATURES = [
   {
     icon: Clock,
-    title: "45-Min Arrival",
-    desc: "Our Fashion Executive arrives at your door within 45–60 minutes of booking.",
+    title: "60–90 Min Arrival",
+    desc: "Our agent picks up from the local merchant shop and arrives within 60–90 minutes of booking.",
     color: "text-amber-400",
     bg: "bg-amber-500/10 border-amber-500/20",
   },
@@ -47,7 +47,7 @@ const FEATURES = [
   {
     icon: Shield,
     title: "Zero Risk",
-    desc: "No booking fee. No upfront payment. Cancel anytime without hassle.",
+    desc: "Pay only for what you keep after trial, confirmed with OTP. A small trial fee may apply and is adjusted if you buy; keep at least 1 piece or the trial/delivery fee applies.",
     color: "text-emerald-400",
     bg: "bg-emerald-500/10 border-emerald-500/20",
   },
@@ -177,7 +177,7 @@ export function BookVisitPage() {
           <div className="bg-card/30 border border-white/5 rounded-2xl p-5 mb-6 text-left space-y-3">
             <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold mb-3">What happens next</p>
             {[
-              { icon: Clock, text: "Executive arrives within 45–60 minutes", color: "text-amber-400" },
+              { icon: Clock, text: "Arrival within 60–90 minutes from local partner shop", color: "text-amber-400" },
               { icon: ShoppingBag, text: "They bring curated pieces based on your preferences", color: "text-primary" },
               { icon: Star, text: "Try on at home, keep only what you love", color: "text-purple-400" },
             ].map(({ icon: Icon, text, color }, i) => (
@@ -247,7 +247,7 @@ export function BookVisitPage() {
               {/* Trust bar */}
               <div className="flex flex-wrap gap-4">
                 {[
-                  { icon: Clock, label: "45-Min Arrival" },
+                  { icon: Clock, label: "60–90 Min Arrival" },
                   { icon: Shield, label: "Zero Risk" },
                   { icon: Star, label: "Curated Styles" },
                 ].map(({ icon: Icon, label }, i) => (
@@ -346,7 +346,7 @@ export function BookVisitPage() {
                   </Button>
 
                   <p className="text-[10px] text-muted-foreground/60 text-center tracking-wide">
-                    By booking, you agree to our free-visit terms. No charge until you buy.
+                    By booking, you agree to our trial terms: max 5 pieces, pay only for what you keep (OTP confirmed). A small trial fee may apply and is adjusted if you buy; keep at least 1 piece or the trial/delivery fee applies.
                   </p>
                 </div>
 
@@ -372,7 +372,7 @@ export function BookVisitPage() {
                   <div className="bg-primary/5 border border-primary/15 rounded-xl px-4 py-3 flex items-start gap-3">
                     <Clock className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                     <p className="text-xs text-white/70 leading-relaxed">
-                      <span className="text-white font-semibold">Our Promise:</span> A Fashion Executive will reach your location within <span className="text-primary font-bold">45–60 minutes</span> of booking confirmation.
+                      <span className="text-white font-semibold">Our Promise:</span> A Fashion Executive will reach your location within <span className="text-primary font-bold">60–90 minutes</span> of booking confirmation.
                     </p>
                   </div>
 

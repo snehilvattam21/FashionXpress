@@ -12,22 +12,22 @@ import heroBg from '@assets/generated_images/hero.jpg';
 const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
 
 const PERKS = [
-  { icon: Clock,     label: '45-Min Arrival',    sub: 'Executive at your door fast',    color: 'text-amber-400',   bg: 'bg-amber-400/10 border-amber-400/20' },
+  { icon: Clock,     label: '60–90 Min Arrival', sub: 'From local partner shops',    color: 'text-amber-400',   bg: 'bg-amber-400/10 border-amber-400/20' },
   { icon: ShoppingBag, label: 'Try Before You Pay', sub: 'Only pay for what you keep',   color: 'text-primary',     bg: 'bg-primary/10 border-primary/20'     },
-  { icon: Shield,    label: 'Zero Risk Booking',  sub: 'No upfront, cancel anytime',     color: 'text-emerald-400', bg: 'bg-emerald-400/10 border-emerald-400/20' },
+  { icon: Shield,    label: 'Zero Risk Booking',  sub: 'Pay only for what you keep',     color: 'text-emerald-400', bg: 'bg-emerald-400/10 border-emerald-400/20' },
   { icon: Star,      label: 'Expert Styling',     sub: 'Trained fashion consultants',    color: 'text-purple-400',  bg: 'bg-purple-400/10 border-purple-400/20'   },
 ];
 
 const HOW_IT_WORKS = [
-  { n: '01', icon: Home,        title: 'Book a Visit',          desc: 'Fill in your details — name, phone & address. No login or payment required upfront.' },
+  { n: '01', icon: Home,        title: 'Book a Visit',          desc: 'Choose up to 5 pieces and fill in your details. A small trial fee may apply and is adjusted if you buy.' },
   { n: '02', icon: Users,       title: 'Executive Confirms',    desc: 'Our Fashion Executive calls to confirm your style preferences, sizes & schedule.' },
-  { n: '03', icon: ShoppingBag, title: 'We Bring The Store',    desc: 'Executive picks curated pieces from our partner brands and arrives at your door.' },
-  { n: '04', icon: CheckCircle2,title: 'Try & Pay For Keeps',   desc: 'Try everything at home. Pay only for what you love. Return the rest — no questions.' },
+  { n: '03', icon: ShoppingBag, title: 'We Bring The Store',    desc: 'Our agent picks your pieces directly from the local merchant shop — no dark store — and arrives in 60–90 minutes.' },
+  { n: '04', icon: CheckCircle2,title: 'Try & Pay For Keeps',   desc: 'Try at home, confirm with OTP, and pay only for what you keep. Keep at least 1 piece or the trial/delivery fee applies; the rest goes back to the shop.' },
 ];
 
 const STATS = [
   { value: '2,400+', label: 'Happy Customers' },
-  { value: '45 Min', label: 'Avg. Arrival Time' },
+  { value: '60–90 Min', label: 'Arrival Time' },
   { value: '100%',   label: 'Try-Before-Pay' },
   { value: '50+',    label: 'Premium Brands' },
 ];
@@ -147,7 +147,7 @@ export function LandingPage() {
             {/* Promise note */}
             <div className="flex items-center gap-2 px-5 py-2.5 bg-card/30 backdrop-blur-md border border-white/8 rounded-xl text-xs text-muted-foreground">
               <MapPin className="w-3.5 h-3.5 text-primary" />
-              <span><strong className="text-white">Our Promise:</strong> Executive arrives within 45–60 minutes of booking</span>
+              <span><strong className="text-white">Our Promise:</strong> Arrival in 60–90 minutes from your local partner shop</span>
             </div>
           </motion.div>
 

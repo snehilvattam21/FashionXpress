@@ -200,7 +200,7 @@ export function ProductDetailPage() {
               </Button>
             </div>
             <p className="text-xs text-muted-foreground text-center mt-4">
-              No payment required until you decide to keep the item after your fitting.
+              Try at home first (max 5 pieces per trial). Pay only for what you keep, confirmed with OTP. A small trial fee may apply and is adjusted if you buy.
             </p>
           </div>
         </div>
