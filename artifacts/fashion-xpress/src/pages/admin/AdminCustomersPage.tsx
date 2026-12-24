@@ -143,7 +143,7 @@ export function AdminCustomersPage() {
                       </span>
                     </td>
                     <td className="p-4 whitespace-nowrap text-muted-foreground">
-                      {format(new Date(c.createdAt), 'MMM d, yyyy')}
+                      {(c.createdAt && !isNaN(new Date(c.createdAt).getTime()) ? format(new Date(c.createdAt), 'MMM d, yyyy') : '—')}
                     </td>
                   </tr>
                 ))}

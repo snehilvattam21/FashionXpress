@@ -246,7 +246,7 @@ router.post(
           warehouse: body.warehouse || null,
           rack: body.rack || null,
           images: body.images || [],
-          merchantId: req.auth!.role === "merchant" ? req.auth!.userId : null,
+          merchantId: req.auth!.role === "merchant" ? req.auth!.userId : (body.merchantId ? Number(body.merchantId) : null),
         })
         .returning();
 

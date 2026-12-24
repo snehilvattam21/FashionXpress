@@ -159,8 +159,8 @@ export function AdminBookingsPage() {
 
                   <div className="flex items-center justify-between sm:justify-end gap-6">
                     <div className="text-left sm:text-right">
-                      <div className="text-white text-xs font-semibold flex items-center gap-1 sm:justify-end"><Calendar className="w-3.5 h-3.5 text-primary" /> {b.preferredDate}</div>
-                      <div className="text-muted-foreground text-[10px] uppercase font-bold tracking-widest mt-0.5 flex items-center gap-1 sm:justify-end"><Clock className="w-3 h-3 text-muted-foreground" /> {b.preferredTime}</div>
+                      <div className="text-white text-xs font-semibold flex items-center gap-1 sm:justify-end"><Calendar className="w-3.5 h-3.5 text-primary" /> {b.preferredDate && !isNaN(new Date(b.preferredDate).getTime()) ? b.preferredDate : 'Date to confirm'}</div>
+                      <div className="text-muted-foreground text-[10px] uppercase font-bold tracking-widest mt-0.5 flex items-center gap-1 sm:justify-end"><Clock className="w-3 h-3 text-muted-foreground" /> {b.preferredTime && /^([01]\d|2[0-3]):[0-5]\d/.test(b.preferredTime) ? b.preferredTime : 'Time to confirm'}</div>
                     </div>
                     
                     <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>

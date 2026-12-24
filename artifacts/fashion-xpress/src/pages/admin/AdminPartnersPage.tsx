@@ -94,7 +94,7 @@ export function AdminPartnersPage() {
                       {req.productsSold}
                     </td>
                     <td className="p-4 whitespace-nowrap text-muted-foreground">
-                      {format(new Date(req.createdAt), 'MMM d, yyyy')}
+                      {(req.createdAt && !isNaN(new Date(req.createdAt).getTime()) ? format(new Date(req.createdAt), 'MMM d, yyyy') : '—')}
                     </td>
                     <td className="p-4">
                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${

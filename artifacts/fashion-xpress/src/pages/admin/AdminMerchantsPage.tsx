@@ -189,7 +189,7 @@ export function AdminMerchantsPage() {
                         )}
                       </td>
                       <td className="p-4 whitespace-nowrap text-muted-foreground">
-                        {format(new Date(merchant.createdAt), 'MMM d, yyyy')}
+                        {(merchant.createdAt && !isNaN(new Date(merchant.createdAt).getTime()) ? format(new Date(merchant.createdAt), 'MMM d, yyyy') : '—')}
                       </td>
                       <td className="p-4">
                         <div className="flex items-center justify-end gap-2">
