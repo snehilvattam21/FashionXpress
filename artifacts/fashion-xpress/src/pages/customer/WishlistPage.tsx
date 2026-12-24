@@ -13,7 +13,7 @@ export function WishlistPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { token } = useAuth();
-  const { data: wishlist, isLoading } = useListWishlist();
+  const { data: wishlist, isLoading, isError, refetch } = useListWishlist();
   const [removingId, setRemovingId] = useState<number | null>(null);
   const [movingId, setMovingId] = useState<number | null>(null);
 
@@ -49,11 +49,19 @@ export function WishlistPage() {
     setLocation(`/products/${productId}`);
   };
 
+  if (isError) return (
+    <div className="max-w-7xl mx-auto px-6 py-12 text-center">
+      <h1 className="text-4xl font-serif text-foreground mb-4">Saved Pieces</h1>
+      <p className="text-muted-foreground mb-6">Could not load your wishlist. Please try again.</p>
+      <Button variant="outline" onClick={() => refetch()}>Retry</Button>
+    </div>
+  );
+
   if (isLoading) return <div className="min-h-[60vh] flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-12">
-      <h1 className="text-4xl font-serif text-white mb-2">Saved Pieces</h1>
+      <h1 className="text-4xl font-serif text-foreground mb-2">Saved Pieces</h1>
       <p className="text-muted-foreground mb-12">Your personal curation of luxury fashion.</p>
 
       {!wishlist || wishlist.length === 0 ? (

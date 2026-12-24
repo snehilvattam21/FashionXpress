@@ -39,9 +39,9 @@ export function ProductsPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: categories } = useListCategories();
-  const { data: brands } = useListBrands();
-  const { data: productsData, isLoading } = useListProducts({
+  const { data: categories, isLoading: categoriesLoading } = useListCategories();
+  const { data: brands, isLoading: brandsLoading } = useListBrands();
+  const { data: productsData, isLoading, isError, refetch } = useListProducts({
     search: search || undefined,
     categoryId,
     brandId,
@@ -140,7 +140,7 @@ export function ProductsPage() {
           {/* Quick stat strip */}
           <div className="flex items-center justify-center gap-6 mt-8 flex-wrap">
             {[
-              { icon: Tag, label: `${productsData?.total || 0} Pieces`, color: "text-primary" },
+              { icon: Tag, label: isLoading ? 'Loading pieces…' : `${productsData?.total || 0} Pieces`, color: "text-primary" },
               { icon: Star, label: "Premium Brands", color: "text-amber-400" },
               { icon: ShoppingBag, label: "Try at Home", color: "text-purple-400" },
             ].map(({ icon: Icon, label, color }, i) => (
@@ -182,10 +182,11 @@ export function ProductsPage() {
 
               <select
                 className="h-10 rounded-xl border border-white/10 bg-card/80 px-3 text-xs text-white focus:outline-none focus:ring-1 focus:ring-primary"
+                disabled={categoriesLoading}
                 value={categoryId || ''}
                 onChange={(e) => setCategoryId(e.target.value ? Number(e.target.value) : undefined)}
               >
-                <option value="">All Categories</option>
+                <option value="">{categoriesLoading ? "Loading categories…" : "All Categories"}</option>
                 {Array.isArray(categories) && categories.map(c => (
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
@@ -193,10 +194,11 @@ export function ProductsPage() {
 
               <select
                 className="h-10 rounded-xl border border-white/10 bg-card/80 px-3 text-xs text-white focus:outline-none focus:ring-1 focus:ring-primary"
+                disabled={brandsLoading}
                 value={brandId || ''}
                 onChange={(e) => setBrandId(e.target.value ? Number(e.target.value) : undefined)}
               >
-                <option value="">All Brands</option>
+                <option value="">{brandsLoading ? "Loading shops…" : "All Brands"}</option>
                 {Array.isArray(brands) && brands.map(b => (
                   <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
@@ -244,6 +246,12 @@ export function ProductsPage() {
           <div className="flex flex-col items-center justify-center py-32 gap-4">
             <Loader2 className="w-10 h-10 animate-spin text-primary" />
             <p className="text-xs text-muted-foreground uppercase tracking-widest">Loading Collection…</p>
+          </div>
+        ) : isError ? (
+          <div className="text-center py-32 border border-white/5 border-dashed rounded-3xl bg-card/10">
+            <h3 className="text-white font-serif text-2xl mb-2">Could not load pieces</h3>
+            <p className="text-muted-foreground mb-6">Please check your connection and try again.</p>
+            <Button onClick={() => refetch()} variant="outline" className="rounded-xl">Retry</Button>
           </div>
         ) : !filteredProducts.length ? (
           <div className="text-center py-32 border border-white/5 border-dashed rounded-3xl bg-card/10">

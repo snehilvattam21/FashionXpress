@@ -4,7 +4,7 @@ import { Instagram, Twitter, Facebook } from 'lucide-react';
 
 export function CustomerFooter() {
   return (
-    <footer className="bg-black border-t border-white/5 py-16 px-6 mt-20 relative overflow-hidden">
+    <footer className="bg-black border-t border-white/5 py-16 px-6 pb-28 md:pb-16 mt-20 relative overflow-hidden">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-[1px] bg-gradient-to-r from-transparent via-primary/50 to-transparent"></div>
       
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-12">
