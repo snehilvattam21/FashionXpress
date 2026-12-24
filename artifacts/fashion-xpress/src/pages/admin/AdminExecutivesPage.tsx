@@ -216,7 +216,7 @@ export function AdminExecutivesPage() {
                         {isEditing ? (
                           <Input value={editState.photoUrl} onChange={e => setEditState({ ...editState, photoUrl: e.target.value })} className="bg-black/40 border-white/10 h-9 text-sm w-40" placeholder="Photo URL" />
                         ) : (
-                          format(new Date(exec.createdAt), 'MMM d, yyyy')
+                          (exec.createdAt && !isNaN(new Date(exec.createdAt).getTime()) ? format(new Date(exec.createdAt), 'MMM d, yyyy') : '—')
                         )}
                       </td>
                       <td className="p-4">

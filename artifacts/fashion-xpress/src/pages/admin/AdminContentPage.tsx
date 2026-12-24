@@ -22,12 +22,12 @@ export function AdminContentPage() {
   const API_BASE =
     import.meta.env.VITE_API_URL || "";
 
-  const { data: content, isLoading } = useQuery({
+  const { data: content, isLoading, isError, refetch } = useQuery({
     queryKey: ['/api/content/partner_page'],
     queryFn: async () => {
       console.log("API_BASE:", API_BASE);
       console.log("Request URL:", `${API_BASE}/api/content/partner_page`);
-      const res = await fetch(`${API_BASE}/api/content/partner_page`);
+      const res = await fetch(`${API_BASE}/api/content/partner_page`, { signal: AbortSignal.timeout(15000) });
       if (!res.ok) {
         if (res.status === 404) return null;
         throw new Error('Failed to fetch content');
@@ -109,8 +109,18 @@ export function AdminContentPage() {
 
   if (isLoading) {
     return (
-      <div className="flex h-full items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="flex h-full items-center justify-center gap-3 text-muted-foreground">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" /> Loading page content…
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-4 text-center p-8">
+        <p className="text-white font-serif text-xl">Could not load page content</p>
+        <p className="text-muted-foreground text-sm">The content service did not respond. Please try again.</p>
+        <Button variant="outline" onClick={() => refetch()}>Retry</Button>
       </div>
     );
   }
