@@ -1,8 +1,8 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { eq, inArray, and } from "drizzle-orm";
 import { db, ordersTable, orderItemsTable, productsTable, customersTable, usersTable, cartItemsTable } from "@workspace/db";
-import { requireAuth, type AuthedRequest } from "../middlewares/auth";
-import { getOrCreateCustomer } from "./customers";
+import { requireAuth, type AuthedRequest } from "../middlewares/auth.js";
+import { getOrCreateCustomer } from "./customers.js";
 
 const router: IRouter = Router();
 

@@ -5,7 +5,7 @@
  * Fashion Xpress API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { BookingStatusInputStatus } from './bookingStatusInputStatus';
+import type { BookingStatusInputStatus } from './bookingStatusInputStatus.js';
 
 export interface BookingStatusInput {
   status: BookingStatusInputStatus;

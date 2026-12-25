@@ -8,8 +8,8 @@ import {
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
-import { customersTable } from "./customers";
-import { usersTable } from "./users";
+import { customersTable } from "./customers.js";
+import { usersTable } from "./users.js";
 
 export const categoriesTable = pgTable("categories", {
   id: serial("id").primaryKey(),

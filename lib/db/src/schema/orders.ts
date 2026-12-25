@@ -9,10 +9,10 @@ import {
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
-import { customersTable } from "./customers";
-import { productsTable } from "./catalog";
-import { usersTable } from "./users";
-import { executivesTable } from "./executives";
+import { customersTable } from "./customers.js";
+import { productsTable } from "./catalog.js";
+import { usersTable } from "./users.js";
+import { executivesTable } from "./executives.js";
 
 /**
  * One unified trial-order lifecycle (new orders converge here; legacy

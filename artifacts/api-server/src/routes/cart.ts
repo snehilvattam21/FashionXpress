@@ -13,9 +13,9 @@ import {
   AddToHomeVisitCartBody,
   AddToHomeVisitCartResponse,
 } from "@workspace/api-zod";
-import { requireAuth, type AuthedRequest } from "../middlewares/auth";
-import { mapProduct } from "../lib/mappers";
-import { getOrCreateCustomer } from "./customers";
+import { requireAuth, type AuthedRequest } from "../middlewares/auth.js";
+import { mapProduct } from "../lib/mappers.js";
+import { getOrCreateCustomer } from "./customers.js";
 
 const router: IRouter = Router();
 

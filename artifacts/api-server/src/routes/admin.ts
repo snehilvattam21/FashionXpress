@@ -14,8 +14,8 @@ import {
   GetDashboardSummaryResponse,
   GetDashboardAnalyticsResponse,
 } from "@workspace/api-zod";
-import { requireAuth } from "../middlewares/auth";
-import { toNum } from "../lib/mappers";
+import { requireAuth } from "../middlewares/auth.js";
+import { toNum } from "../lib/mappers.js";
 
 const router: IRouter = Router();
 

@@ -5,7 +5,7 @@
  * Fashion Xpress API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { Product } from './product';
+import type { Product } from './product.js';
 
 export interface ProductPage {
   items: Product[];

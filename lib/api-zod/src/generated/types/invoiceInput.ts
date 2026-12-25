@@ -5,7 +5,7 @@
  * Fashion Xpress API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { InvoiceInputPaymentMethod } from './invoiceInputPaymentMethod';
+import type { InvoiceInputPaymentMethod } from './invoiceInputPaymentMethod.js';
 
 export interface InvoiceInput {
   paymentMethod: InvoiceInputPaymentMethod;

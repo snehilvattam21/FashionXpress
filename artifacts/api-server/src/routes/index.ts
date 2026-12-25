@@ -1,20 +1,20 @@
 import { Router, type IRouter } from "express";
-import healthRouter from "./health";
-import authRouter from "./auth";
-import customersRouter from "./customers";
-import catalogRouter from "./catalog";
-import wishlistRouter from "./wishlist";
-import cartRouter from "./cart";
-import bookingsRouter from "./bookings";
-import executivesRouter from "./executives";
-import notificationsRouter from "./notifications";
-import adminRouter from "./admin";
-import ordersRouter from "./orders";
-import partnersRouter from "./partners";
-import contentRouter from "./content";
-import uploadRouter from "./upload";
-import merchantsRouter from "./merchants";
-import trialOrdersRouter from "./trial-orders";
+import healthRouter from "./health.js";
+import authRouter from "./auth.js";
+import customersRouter from "./customers.js";
+import catalogRouter from "./catalog.js";
+import wishlistRouter from "./wishlist.js";
+import cartRouter from "./cart.js";
+import bookingsRouter from "./bookings.js";
+import executivesRouter from "./executives.js";
+import notificationsRouter from "./notifications.js";
+import adminRouter from "./admin.js";
+import ordersRouter from "./orders.js";
+import partnersRouter from "./partners.js";
+import contentRouter from "./content.js";
+import uploadRouter from "./upload.js";
+import merchantsRouter from "./merchants.js";
+import trialOrdersRouter from "./trial-orders.js";
 
 const router: IRouter = Router();
 

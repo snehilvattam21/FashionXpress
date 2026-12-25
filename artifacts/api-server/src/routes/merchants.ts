@@ -1,8 +1,8 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { eq, and } from "drizzle-orm";
 import { db, usersTable } from "@workspace/db";
-import { requireAuth } from "../middlewares/auth";
-import { hashPassword } from "../lib/auth";
+import { requireAuth } from "../middlewares/auth.js";
+import { hashPassword } from "../lib/auth.js";
 
 const router: IRouter = Router();
 

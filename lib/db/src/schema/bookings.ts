@@ -9,9 +9,9 @@ import {
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
-import { customersTable } from "./customers";
-import { productsTable } from "./catalog";
-import { executivesTable } from "./executives";
+import { customersTable } from "./customers.js";
+import { productsTable } from "./catalog.js";
+import { executivesTable } from "./executives.js";
 
 export const bookingsTable = pgTable("bookings", {
   id: serial("id").primaryKey(),

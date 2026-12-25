@@ -5,8 +5,8 @@
  * Fashion Xpress API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { InvoicePaymentMethod } from './invoicePaymentMethod';
-import type { InvoicePaymentStatus } from './invoicePaymentStatus';
+import type { InvoicePaymentMethod } from './invoicePaymentMethod.js';
+import type { InvoicePaymentStatus } from './invoicePaymentStatus.js';
 
 export interface Invoice {
   id: number;

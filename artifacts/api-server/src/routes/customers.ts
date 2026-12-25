@@ -20,8 +20,8 @@ import {
   SetMyMeasurementsBody,
   SetMyMeasurementsResponse,
 } from "@workspace/api-zod";
-import { requireAuth, type AuthedRequest } from "../middlewares/auth";
-import { toNullableNum } from "../lib/mappers";
+import { requireAuth, type AuthedRequest } from "../middlewares/auth.js";
+import { toNullableNum } from "../lib/mappers.js";
 
 const router: IRouter = Router();
 
@@ -309,7 +309,7 @@ router.put(
 export default router;
 
 // ── Admin: list all customers ───────────────────────────────────────────────
-import { requireAuth as _requireAuth } from "../middlewares/auth";
+import { requireAuth as _requireAuth } from "../middlewares/auth.js";
 
 router.get(
   "/admin/customers",

@@ -5,8 +5,8 @@
  * Fashion Xpress API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { NamedCount } from './namedCount';
-import type { RevenueByDay } from './revenueByDay';
+import type { NamedCount } from './namedCount.js';
+import type { RevenueByDay } from './revenueByDay.js';
 
 export interface DashboardAnalytics {
   revenueByDay: RevenueByDay[];

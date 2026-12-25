@@ -5,7 +5,7 @@ import {
   ListMyNotificationsResponse,
   MarkNotificationReadResponse,
 } from "@workspace/api-zod";
-import { requireAuth, type AuthedRequest } from "../middlewares/auth";
+import { requireAuth, type AuthedRequest } from "../middlewares/auth.js";
 
 const router: IRouter = Router();
 
