@@ -12,6 +12,7 @@ import {
 import { comparePassword, hashPassword, signToken } from "../lib/auth.js";
 import { requireAuth, type AuthedRequest } from "../middlewares/auth.js";
 import { isValidEmail, normalizeEmail, sendEmailOtp } from "../lib/email.js";
+import { ensureAuthSchema } from "../lib/ensure-schema.js";
 
 function generateOtpCode(length = 6): string {
   return crypto.randomInt(Math.pow(10, length - 1), Math.pow(10, length)).toString();
@@ -29,6 +30,7 @@ async function verifyStoredOtp(
   otp: string,
   purpose: "login" | "reset_password",
 ): Promise<{ ok: boolean; error?: string }> {
+  await ensureAuthSchema();
   const [latest] = await db
     .select()
     .from(otpCodesTable)
@@ -57,6 +59,7 @@ async function verifyStoredOtp(
 // migration is needed and WhatsApp rows never collide with email rows.
 router.post("/auth/email-otp/send", async (req: Request, res: Response): Promise<void> => {
   try {
+    await ensureAuthSchema();
     const email = normalizeEmail(String(req.body?.email || ""));
     const purpose: "login" | "reset_password" =
       req.body?.purpose === "reset_password" ? "reset_password" : "login";
