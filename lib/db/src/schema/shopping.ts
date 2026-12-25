@@ -1,8 +1,8 @@
 import { pgTable, serial, integer, timestamp, text } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
-import { customersTable } from "./customers";
-import { productsTable } from "./catalog";
+import { customersTable } from "./customers.js";
+import { productsTable } from "./catalog.js";
 
 export const wishlistTable = pgTable("wishlist", {
   id: serial("id").primaryKey(),

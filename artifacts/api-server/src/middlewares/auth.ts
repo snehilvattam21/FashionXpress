@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { getBearerToken, verifyToken, type Role } from "../lib/auth";
+import { getBearerToken, verifyToken, type Role } from "../lib/auth.js";
 
 export interface AuthedRequest extends Request {
   auth?: {

@@ -5,8 +5,8 @@
  * Fashion Xpress API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { BookingProduct } from './bookingProduct';
-import type { BookingStatus } from './bookingStatus';
+import type { BookingProduct } from './bookingProduct.js';
+import type { BookingStatus } from './bookingStatus.js';
 
 export interface Booking {
   id: number;

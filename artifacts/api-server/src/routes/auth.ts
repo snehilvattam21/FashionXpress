@@ -8,8 +8,8 @@ import {
   LoginResponse,
   GetCurrentUserResponse,
 } from "@workspace/api-zod";
-import { comparePassword, hashPassword, signToken } from "../lib/auth";
-import { requireAuth, type AuthedRequest } from "../middlewares/auth";
+import { comparePassword, hashPassword, signToken } from "../lib/auth.js";
+import { requireAuth, type AuthedRequest } from "../middlewares/auth.js";
 
 const router: IRouter = Router();
 

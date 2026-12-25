@@ -35,10 +35,10 @@ import {
   GenerateBookingInvoiceBody,
   GenerateBookingInvoiceResponse,
 } from "@workspace/api-zod";
-import { requireAuth, type AuthedRequest } from "../middlewares/auth";
-import { mapBooking, mapBookingProduct, toNum } from "../lib/mappers";
-import { generateBookingCode, generateInvoiceNumber } from "../lib/auth";
-import { getOrCreateCustomer } from "./customers";
+import { requireAuth, type AuthedRequest } from "../middlewares/auth.js";
+import { mapBooking, mapBookingProduct, toNum } from "../lib/mappers.js";
+import { generateBookingCode, generateInvoiceNumber } from "../lib/auth.js";
+import { getOrCreateCustomer } from "./customers.js";
 
 const router: IRouter = Router();
 

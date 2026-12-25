@@ -12,8 +12,8 @@ import {
   notificationsTable,
   serviceablePincodesTable,
 } from "@workspace/db";
-import { requireAuth, type AuthedRequest } from "../middlewares/auth";
-import { getOrCreateCustomer } from "./customers";
+import { requireAuth, type AuthedRequest } from "../middlewares/auth.js";
+import { getOrCreateCustomer } from "./customers.js";
 import {
   razorpayConfigured,
   razorpayKeyId,
@@ -27,7 +27,7 @@ import {
   refundPayment,
   generateOtp,
   otpMatches,
-} from "../lib/razorpay";
+} from "../lib/razorpay.js";
 
 /**
  * Unified trial-order flow (see lib/db schema/orders.ts for statuses).

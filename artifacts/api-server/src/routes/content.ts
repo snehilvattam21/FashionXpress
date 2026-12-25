@@ -1,7 +1,7 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { eq } from "drizzle-orm";
 import { db, pageContentTable, type PageContentRow } from "@workspace/db";
-import { requireAuth, type AuthedRequest } from "../middlewares/auth";
+import { requireAuth, type AuthedRequest } from "../middlewares/auth.js";
 
 const router: IRouter = Router();
 

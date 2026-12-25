@@ -1,7 +1,7 @@
 import { pgTable, serial, integer, text, timestamp, numeric } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
-import { usersTable } from "./users";
+import { usersTable } from "./users.js";
 
 export const executivesTable = pgTable("executives", {
   id: serial("id").primaryKey(),
