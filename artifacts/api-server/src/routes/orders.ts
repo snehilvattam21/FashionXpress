@@ -1,3 +1,4 @@
+import { ensureTrialSchema } from "../lib/ensure-schema.js";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { eq, inArray, and } from "drizzle-orm";
 import { db, ordersTable, orderItemsTable, productsTable, customersTable, usersTable, cartItemsTable } from "@workspace/db";
@@ -5,6 +6,7 @@ import { requireAuth, type AuthedRequest } from "../middlewares/auth.js";
 import { getOrCreateCustomer } from "./customers.js";
 
 const router: IRouter = Router();
+router.use(async (_req,_res,next)=>{ await ensureTrialSchema(); next(); });
 
 function generateOrderNumber(): string {
   const random = Math.random().toString(36).slice(2, 8).toUpperCase();
