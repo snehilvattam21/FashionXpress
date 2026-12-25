@@ -1,3 +1,4 @@
+import { ensureTrialSchema } from "../lib/ensure-schema.js";
 import { Router, type IRouter, type Response } from "express";
 import { eq, and, desc, sql } from "drizzle-orm";
 import {
@@ -36,6 +37,7 @@ import {
  * kept amount captured, remainder released -> return OTP closes order.
  */
 const router: IRouter = Router();
+router.use(async (_req,_res,next)=>{ await ensureTrialSchema(); next(); });
 
 function generateOrderNumber(): string {
   const random = Math.random().toString(36).slice(2, 8).toUpperCase();
