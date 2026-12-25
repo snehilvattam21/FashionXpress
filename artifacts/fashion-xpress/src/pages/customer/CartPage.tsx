@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { formatPrice } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Link, useLocation } from 'wouter';
@@ -19,6 +19,24 @@ export function CartPage() {
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<any>(null);
   const [address, setAddress] = useState('');
+  const [pincode, setPincode] = useState('');
+  const [serviceable, setServiceable] = useState<boolean | null>(null);
+  const [serviceMsg, setServiceMsg] = useState('');
+  const [deliveryType, setDeliveryType] = useState<'try_and_buy' | 'regular'>('try_and_buy');
+  const [config, setConfig] = useState<any>(null);
+  useEffect(() => {
+    fetch(`${import.meta.env.VITE_API_URL || ''}/api/checkout-config`)
+      .then((r) => r.json()).then(setConfig).catch(() => {});
+  }, []);
+  const checkPincode = async () => {
+    try {
+      const r = await fetch(`${API_BASE}/api/serviceable?pincode=${pincode}`);
+      const d = await r.json();
+      setServiceable(Boolean(d.serviceable));
+      setServiceMsg(d.message || d.error || '');
+      if (d.config) setConfig((c: any) => ({ ...c, ...d.config }));
+    } catch { setServiceable(false); setServiceMsg('Could not check pincode. Please retry.'); }
+  };
 
   const API_BASE =
     import.meta.env.VITE_API_URL || "";
@@ -58,7 +76,11 @@ export function CartPage() {
 
   const handleReservePickup = async () => {
     if (address.trim().length < 8) {
-      toast({ title: 'Add your home address', description: 'The delivery person brings the pieces to this address for your trial.', variant: 'destructive' });
+      toast({ title: 'Add your home address', description: 'The delivery person brings the pieces to this address.', variant: 'destructive' });
+      return;
+    }
+    if (serviceable !== true) {
+      toast({ title: 'Check your pincode', description: serviceMsg || 'Ordering is available only in serviceable pincodes. Browsing is open everywhere.', variant: 'destructive' });
       return;
     }
     setIsPlacingOrder(true);
@@ -66,7 +88,7 @@ export function CartPage() {
       const res = await fetch(`${API_BASE}/api/trial-orders/checkout`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ shippingAddress: address.trim() }),
+        body: JSON.stringify({ shippingAddress: address.trim(), pincode, deliveryType }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
@@ -83,7 +105,7 @@ export function CartPage() {
         currency: data.razorpay.currency,
         order_id: data.razorpay.orderId,
         name: 'The Fashion Xpress',
-        description: 'Home trial hold — pay only for what you keep, balance released',
+        description: deliveryType === 'regular' ? 'Regular delivery — full payment, 7-day return/exchange' : 'Try & Buy hold — kept amount + trial fee debited, balance released',
         handler: async (response: any) => {
           try {
             const verifyRes = await fetch(`${API_BASE}/api/trial-orders/${data.order.id}/payment/verify`, {
@@ -112,8 +134,8 @@ export function CartPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-6 py-12">
-      <h1 className="text-4xl font-serif text-white mb-2">Home Trial Bag</h1>
-      <p className="text-muted-foreground mb-12">Unlimited pieces from one local shop, brought to your home. Try for 15–30 minutes, keep what you love.</p>
+      <h1 className="text-4xl font-serif text-white mb-2">Your Bag</h1>
+      <p className="text-muted-foreground mb-12">Unlimited pieces from one local shop. Choose Regular delivery or Try &amp; Buy at home. Browsing is open everywhere; ordering only in serviceable pincodes.</p>
 
       {!cartItems || cartItems.length === 0 ? (
         <div className="text-center py-24 border border-white/5 rounded-2xl bg-card/30">
@@ -163,7 +185,7 @@ export function CartPage() {
 
           <div className="w-full lg:w-96">
             <div className="bg-card border border-white/5 rounded-2xl p-8 sticky top-24">
-              <h3 className="font-serif text-xl text-white mb-6">Trial Summary</h3>
+              <h3 className="font-serif text-xl text-white mb-6">Order Summary</h3>
               
               <div className="space-y-4 mb-8">
                 <div className="flex justify-between text-sm">
@@ -174,19 +196,38 @@ export function CartPage() {
                   <span className="text-muted-foreground">Total value of pieces</span>
                   <span className="text-white font-medium">{formatPrice(totalEstimate)}</span>
                 </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">{deliveryType === 'regular' ? 'Delivery fee' : 'Try & Buy fee (non-refundable)'}</span>
+                  <span className="text-white font-medium">{formatPrice(deliveryType === 'regular' ? (totalEstimate < (config?.regularSmallOrderThresholdInr ?? 300) ? (config?.regularSmallOrderFeeInr ?? 100) : (config?.regularDeliveryFeeInr ?? 40)) : (config?.trialFeeInr ?? 99))}</span>
+                </div>
                 <div className="flex justify-between text-sm pt-4 border-t border-white/5">
-                  <span className="text-muted-foreground">Amount held now</span>
-                  <span className="text-primary font-medium">{formatPrice(totalEstimate)}</span>
+                  <span className="text-muted-foreground">{deliveryType === 'regular' ? 'Pay now' : 'Amount held now'}</span>
+                  <span className="text-primary font-medium">{formatPrice(totalEstimate + (deliveryType === 'regular' ? (totalEstimate < (config?.regularSmallOrderThresholdInr ?? 300) ? (config?.regularSmallOrderFeeInr ?? 100) : (config?.regularDeliveryFeeInr ?? 40)) : (config?.trialFeeInr ?? 99)))}</span>
                 </div>
               </div>
 
-              <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 mb-8">
-                <p className="text-xs text-primary/80 leading-relaxed text-center">
-                  Full amount is held (not charged) to confirm your trial. Merchant verifies the pieces, delivery brings them in 60–90 minutes and waits 15–30 minutes. Keep what you love — only that amount is debited, the balance is released. Keep at least 1 piece or the trial fee applies. OTP confirms every step.
-                </p>
+              <div className="space-y-3 mb-6">
+                <label className="block text-xs uppercase tracking-widest text-muted-foreground">Delivery pincode</label>
+                <div className="flex gap-2">
+                  <input value={pincode} onChange={(e) => { setPincode(e.target.value.replace(/\D/g, '').slice(0, 6)); setServiceable(null); }}
+                    placeholder="504001" inputMode="numeric"
+                    className="flex-1 bg-black/40 border border-white/10 rounded-md px-4 py-3 text-white text-sm" />
+                  <Button variant="outline" onClick={checkPincode} disabled={pincode.length !== 6}>Check</Button>
+                </div>
+                {serviceMsg && <p className={`text-xs ${serviceable ? 'text-emerald-400' : 'text-red-400'}`}>{serviceMsg}</p>}
+                <label className="flex gap-3 border border-white/10 rounded-lg p-4 cursor-pointer">
+                  <input type="radio" checked={deliveryType === 'regular'} onChange={() => setDeliveryType('regular')} />
+                  <span className="text-sm text-white/90">Regular delivery
+                    <span className="block text-xs text-muted-foreground">Pay in full + delivery fee. 7-day return/exchange after delivery.</span></span>
+                </label>
+                <label className="flex gap-3 border border-white/10 rounded-lg p-4 cursor-pointer">
+                  <input type="radio" checked={deliveryType === 'try_and_buy'} onChange={() => setDeliveryType('try_and_buy')} />
+                  <span className="text-sm text-white/90">Try &amp; Buy at home
+                    <span className="block text-xs text-muted-foreground">Amount held, rider waits 15–30 minutes. Non-refundable trial fee; no returns after selection OTP. Balance released.</span></span>
+                </label>
               </div>
 
-              <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-2">Your home address for the trial</label>
+              <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-2">Your delivery address</label>
               <textarea
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
@@ -200,9 +241,9 @@ export function CartPage() {
                 disabled={isPlacingOrder}
               >
                 {isPlacingOrder ? (
-                  <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Placing trial order...</>
+                  <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Placing order...</>
                 ) : (
-                  <><span className="mr-1">Hold Amount & Book Home Trial</span><ArrowRight className="w-4 h-4" /></>
+                  <><span className="mr-1">{deliveryType === 'regular' ? 'Pay & Place Regular Order' : 'Hold Amount & Book Try & Buy'}</span><ArrowRight className="w-4 h-4" /></>
                 )}
               </Button>
             </div>
@@ -220,9 +261,9 @@ export function CartPage() {
               <Check className="w-8 h-8 text-primary" />
             </div>
             
-            <h2 className="font-serif text-2xl text-white mb-3">Trial Order Update</h2>
+            <h2 className="font-serif text-2xl text-white mb-3">Order Update</h2>
             <p className="text-muted-foreground text-sm mb-6 leading-relaxed">
-              Your amount is held and the merchant is verifying your pieces. Your arrival and selection OTPs are in My Home Trial Orders below — share them only with the delivery person at your home.
+              The merchant is verifying your pieces. Your delivery OTP is in My Orders below — share it only with the delivery person at your home.
             </p>
             
             <div className="bg-white/5 border border-white/10 rounded-lg p-4 mb-6">

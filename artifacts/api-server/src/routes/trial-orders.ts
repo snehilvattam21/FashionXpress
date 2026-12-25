@@ -10,6 +10,7 @@ import {
   cartItemsTable,
   executivesTable,
   notificationsTable,
+  serviceablePincodesTable,
 } from "@workspace/db";
 import { requireAuth, type AuthedRequest } from "../middlewares/auth";
 import { getOrCreateCustomer } from "./customers";
@@ -18,6 +19,8 @@ import {
   razorpayKeyId,
   trialFeeInr,
   trialMinutes,
+  regularDeliveryFeeInr,
+  checkoutConfig,
   createRazorpayOrder,
   verifyPaymentSignature,
   capturePayment,
@@ -182,7 +185,62 @@ async function settle(order: any, captureInr: number) {
   }
 }
 
-// --- Customer checkout: unlimited pieces, one merchant per trial order ---
+// --- Serviceable area: browsing everywhere, ordering only here ---
+async function serviceable(pincode: string) {
+  const [row] = await db
+    .select()
+    .from(serviceablePincodesTable)
+    .where(and(eq(serviceablePincodesTable.pincode, pincode), eq(serviceablePincodesTable.isActive, true)));
+  return row ?? null;
+}
+
+router.get("/serviceable", async (req, res) => {
+  const pincode = String(req.query.pincode ?? "").trim();
+  if (!/^\d{6}$/.test(pincode)) {
+    res.status(400).json({ serviceable: false, error: "Enter a valid 6-digit pincode." });
+    return;
+  }
+  const row = await serviceable(pincode);
+  res.json({
+    serviceable: Boolean(row),
+    pincode,
+    areaName: row?.areaName ?? null,
+    message: row
+      ? `We deliver to ${row.areaName} (${pincode}).`
+      : `Unserviceable Area: we do not deliver to ${pincode} yet. You can keep browsing; ordering opens when we reach your area.`,
+    config: checkoutConfig(),
+  });
+});
+
+router.get("/checkout-config", async (_req, res) => {
+  const areas = await db
+    .select()
+    .from(serviceablePincodesTable)
+    .where(eq(serviceablePincodesTable.isActive, true));
+  res.json({ ...checkoutConfig(), serviceablePincodes: areas });
+});
+
+// Admin: manage serviceable pincodes.
+router.get("/admin/pincodes", requireAuth("admin"), async (_req, res) => {
+  res.json(await db.select().from(serviceablePincodesTable).orderBy(serviceablePincodesTable.pincode));
+});
+router.post("/admin/pincodes", requireAuth("admin"), async (req: AuthedRequest, res: Response) => {
+  const pincode = String(req.body?.pincode ?? "").trim();
+  const areaName = String(req.body?.areaName ?? "").trim();
+  if (!/^\d{6}$/.test(pincode) || !areaName)
+    return void res.status(400).json({ error: "Valid 6-digit pincode and area name required" });
+  const [row] = await db
+    .insert(serviceablePincodesTable)
+    .values({ pincode, areaName, isActive: req.body?.isActive !== false })
+    .onConflictDoUpdate({
+      target: serviceablePincodesTable.pincode,
+      set: { areaName, isActive: req.body?.isActive !== false },
+    })
+    .returning();
+  res.status(201).json(row);
+});
+
+// --- Customer checkout: unlimited pieces, one merchant per order ---
 router.post(
   "/trial-orders/checkout",
   requireAuth("customer", "admin"),
@@ -190,6 +248,15 @@ router.post(
     try {
       const customer = await getOrCreateCustomer(req.auth!.userId);
       const { shippingAddress, specialRequirements } = req.body ?? {};
+      const deliveryType = req.body?.deliveryType === "regular" ? "regular" : "try_and_buy";
+      const pincode = String(req.body?.pincode ?? "").trim();
+      if (!/^\d{6}$/.test(pincode) || !(await serviceable(pincode))) {
+        res.status(400).json({
+          error: `Unserviceable Area: we do not deliver to ${pincode || "that pincode"} yet. Browsing is open, but ordering is available only in our serviceable pincodes.`,
+          serviceable: false,
+        });
+        return;
+      }
       if (!shippingAddress || String(shippingAddress).trim().length < 8) {
         res.status(400).json({ error: "Please add your full delivery address for the home trial." });
         return;
@@ -219,10 +286,14 @@ router.post(
           return;
         }
       }
-      const total = cart.reduce(
+      const itemsTotal = cart.reduce(
         (s, c) => s + parseFloat(c.product.sellingPrice) * c.item.quantity,
         0,
       );
+      // Try & Buy: hold items + non-refundable trial fee.
+      // Regular: capture items + delivery fee in full at payment.
+      const fee = deliveryType === "regular" ? regularDeliveryFeeInr(itemsTotal) : trialFeeInr();
+      const total = itemsTotal + fee;
       const [order] = await db
         .insert(ordersTable)
         .values({
@@ -230,9 +301,12 @@ router.post(
           customerId: customer.id,
           merchantId: merchantIds[0],
           status: "payment_pending",
-          totalAmount: total.toFixed(2),
+          deliveryType,
+          pincode,
+          deliveryFee: deliveryType === "regular" ? fee.toFixed(2) : "0",
+          totalAmount: itemsTotal.toFixed(2),
           heldAmount: total.toFixed(2),
-          trialFee: trialFeeInr().toFixed(2),
+          trialFee: deliveryType === "try_and_buy" ? fee.toFixed(2) : "0",
           shippingAddress: String(shippingAddress).trim(),
           specialRequirements: specialRequirements ?? null,
           paymentStatus: razorpayConfigured() ? "unpaid" : "not_configured",
@@ -265,7 +339,7 @@ router.post(
         });
         return;
       }
-      const rzpOrder = await createRazorpayOrder(total, order!.orderNumber);
+      const rzpOrder = await createRazorpayOrder(total, order!.orderNumber, deliveryType === "regular");
       const [updated] = await db
         .update(ordersTable)
         .set({ razorpayOrderId: rzpOrder.id })
@@ -312,7 +386,7 @@ router.post(
         .update(ordersTable)
         .set({
           status: "merchant_verification",
-          paymentStatus: "authorised",
+          paymentStatus: order.deliveryType === "regular" ? "captured" : "authorised",
           razorpayPaymentId: razorpay_payment_id,
         })
         .where(eq(ordersTable.id, order.id))
@@ -321,7 +395,7 @@ router.post(
       await db.delete(cartItemsTable).where(eq(cartItemsTable.customerId, customer.id));
       await notify(
         order.merchantId,
-        "New trial order to verify",
+        "New order to verify",
         `Order ${order.orderNumber}: please verify the pieces and confirm pickup readiness.`,
       );
       res.json({ order: await withItems(updated, "customer") });
@@ -484,8 +558,23 @@ router.post("/trial-orders/:id/delivery/arrive", requireAuth("executive"), async
   if (order.status !== "picked_up")
     return void res.status(409).json({ error: `Order is ${order.status}, not picked up` });
   if (!otpMatches(order.arrivalOtp, req.body?.otp))
-    return void res.status(400).json({ error: "Wrong arrival OTP. Ask the customer for the OTP shown in their app." });
+    return void res.status(400).json({ error: "Wrong delivery OTP. Ask the customer for the OTP shown in their app." });
   const now = new Date();
+  if (order.deliveryType === "regular") {
+    const rows = await loadItems(order.id);
+    for (const r of rows) {
+      await db.update(orderItemsTable)
+        .set({ trialStatus: "kept", stockReserved: false })
+        .where(eq(orderItemsTable.id, r.item.id));
+    }
+    const [done] = await db
+      .update(ordersTable)
+      .set({ status: "delivered", arrivalOtpVerifiedAt: now, deliveredAt: now, completedAt: now, keptAmount: order.heldAmount, releasedAmount: "0" })
+      .where(eq(ordersTable.id, order.id))
+      .returning();
+    res.json({ order: await withItems(done, "delivery"), returnWindowDays: 7 });
+    return;
+  }
   const [updated] = await db
     .update(ordersTable)
     .set({
@@ -504,6 +593,8 @@ router.post("/trial-orders/:id/delivery/selection", requireAuth("executive"), as
   try {
     const order = await deliveryOrder(req, res);
     if (!order) return;
+    if (order.deliveryType === "regular")
+      return void res.status(409).json({ error: "Regular orders have no home-trial selection; customer can request return/exchange within 7 days." });
     if (order.status !== "trial_in_progress")
       return void res.status(409).json({ error: `Order is ${order.status}, trial not in progress` });
     if (!otpMatches(order.selectionOtp, req.body?.otp))
@@ -522,7 +613,8 @@ router.post("/trial-orders/:id/delivery/selection", requireAuth("executive"), as
         .where(eq(orderItemsTable.id, r.item.id));
     }
     const fee = parseFloat(order.trialFee ?? "0");
-    const captureInr = keptTotal > 0 ? keptTotal : Math.min(fee, parseFloat(order.totalAmount));
+    // Trial fee is non-refundable: captured with kept amount, or alone.
+    const captureInr = Math.min(keptTotal + fee, parseFloat(order.heldAmount ?? order.totalAmount));
     const settled = await settle(order, captureInr);
     const [updated] = await db
       .update(ordersTable)
@@ -537,7 +629,7 @@ router.post("/trial-orders/:id/delivery/selection", requireAuth("executive"), as
     res.json({
       order: await withItems(updated, "delivery"),
       keptTotal,
-      trialFeeApplied: keptTotal === 0 ? captureInr : 0,
+      trialFeeApplied: fee,
       releasedAmount: settled.releasedAmount,
     });
   } catch (e: any) {
@@ -562,7 +654,57 @@ router.post("/trial-orders/:id/delivery/return", requireAuth("executive"), async
   res.json({ order: await withItems(updated, "delivery") });
 });
 
-// --- Customer cancel before pickup: full release ---
+// --- Regular only: 7-day return/exchange request ---
+router.post("/trial-orders/:id/return-request", requireAuth("customer", "admin"), async (req: AuthedRequest, res: Response) => {
+  const order = await loadOrder(parseInt(req.params.id as string, 10));
+  if (!order) return void res.status(404).json({ error: "Order not found" });
+  if (order.deliveryType !== "regular" || order.status !== "delivered" || !order.deliveredAt)
+    return void res.status(409).json({ error: "Only delivered regular orders can request return/exchange. Try & Buy orders have no returns after the selection OTP." });
+  if (Date.now() - new Date(order.deliveredAt).getTime() > 7 * 24 * 60 * 60 * 1000)
+    return void res.status(409).json({ error: "The 7-day return/exchange window has ended." });
+  const returnType = req.body?.returnType === "exchange" ? "exchange" : "return";
+  const [updated] = await db
+    .update(ordersTable)
+    .set({ status: "return_requested", returnType, returnReason: String(req.body?.reason ?? "").slice(0, 500) || null, returnRequestedAt: new Date() })
+    .where(eq(ordersTable.id, order.id))
+    .returning();
+  await notify(order.merchantId, "Return/exchange requested", `Order ${order.orderNumber}: customer requested ${returnType} within 7 days.`);
+  res.json({ order: await withItems(updated, "customer") });
+});
+
+// Admin closes a return/exchange after pieces are received back.
+// Return: refund item total (delivery fee is not refunded). Exchange: no refund.
+router.post("/trial-orders/:id/return/complete", requireAuth("admin"), async (req: AuthedRequest, res: Response) => {
+  try {
+    const order = await loadOrder(parseInt(req.params.id as string, 10));
+    if (!order) return void res.status(404).json({ error: "Order not found" });
+    if (order.status !== "return_requested")
+      return void res.status(409).json({ error: `Order is ${order.status}, no return/exchange pending` });
+    let refundId: string | null = null;
+    let paymentStatus = order.paymentStatus;
+    if (order.returnType === "return" && order.razorpayPaymentId && razorpayConfigured()) {
+      const refund = await refundPayment(order.razorpayPaymentId, parseFloat(order.totalAmount));
+      refundId = refund.id ?? null;
+      paymentStatus = "refunded";
+    }
+    const rows = await loadItems(order.id);
+    for (const r of rows) {
+      await db.update(productsTable)
+        .set({ stock: sql`${productsTable.stock} + ${r.item.quantity}` })
+        .where(eq(productsTable.id, r.item.productId));
+    }
+    const [updated] = await db
+      .update(ordersTable)
+      .set({ status: "return_completed", paymentStatus, razorpayRefundId: refundId, releasedAmount: order.returnType === "return" ? order.totalAmount : "0" })
+      .where(eq(ordersTable.id, order.id))
+      .returning();
+    res.json({ order: await withItems(updated, "admin") });
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// --- Customer cancel before pickup: full release/refund ---
 router.post("/trial-orders/:id/cancel", requireAuth("customer", "admin"), async (req: AuthedRequest, res: Response) => {
   try {
     const order = await loadOrder(parseInt(req.params.id as string, 10));

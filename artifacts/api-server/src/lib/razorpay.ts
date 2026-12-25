@@ -22,9 +22,33 @@ export function razorpayKeyId(): string | null {
   return process.env.RAZORPAY_KEY_ID ?? null;
 }
 
+function envInr(name: string, fallback: number): number {
+  const v = parseFloat(process.env[name] ?? "");
+  return Number.isFinite(v) && v >= 0 ? v : fallback;
+}
+
+/** Non-refundable Try & Buy fee. Default is a starting point, owner-set. */
 export function trialFeeInr(): number {
-  const v = parseFloat(process.env.TRIAL_FEE_INR ?? "0");
-  return Number.isFinite(v) && v > 0 ? v : 0;
+  return envInr("TRIAL_FEE_INR", 99);
+}
+
+/** Regular delivery fee; higher small-order fee below the threshold. */
+export function regularDeliveryFeeInr(subtotalInr: number): number {
+  const threshold = envInr("REGULAR_SMALL_ORDER_THRESHOLD_INR", 300);
+  return subtotalInr < threshold
+    ? envInr("REGULAR_SMALL_ORDER_FEE_INR", 100)
+    : envInr("REGULAR_DELIVERY_FEE_INR", 40);
+}
+
+export function checkoutConfig() {
+  return {
+    trialFeeInr: trialFeeInr(),
+    trialMinutes: trialMinutes(),
+    regularDeliveryFeeInr: envInr("REGULAR_DELIVERY_FEE_INR", 40),
+    regularSmallOrderFeeInr: envInr("REGULAR_SMALL_ORDER_FEE_INR", 100),
+    regularSmallOrderThresholdInr: envInr("REGULAR_SMALL_ORDER_THRESHOLD_INR", 300),
+    returnWindowDays: 7,
+  };
 }
 
 export function trialMinutes(): number {
@@ -56,12 +80,14 @@ async function rzp(path: string, body: Record<string, unknown>): Promise<any> {
 export async function createRazorpayOrder(
   amountInr: number,
   receipt: string,
+  autoCapture = false,
 ): Promise<{ id: string; amount: number; currency: string }> {
   return rzp("/orders", {
     amount: Math.round(amountInr * 100),
     currency: "INR",
     receipt,
-    payment_capture: 0,
+    // Try & Buy: 0 = hold only. Regular: 1 = capture in full at payment.
+    payment_capture: autoCapture ? 1 : 0,
   });
 }
 

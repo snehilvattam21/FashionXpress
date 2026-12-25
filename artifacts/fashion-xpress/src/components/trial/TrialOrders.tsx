@@ -17,8 +17,11 @@ export const STATUS_LABELS: Record<string, string> = {
   trial_in_progress: 'Home trial in progress',
   selection_done: 'Selection done',
   returning_to_merchant: 'Returning pieces to shop',
+  delivered: 'Delivered — 7-day return/exchange open',
+  return_requested: 'Return/exchange requested',
+  return_completed: 'Return/exchange completed',
   completed: 'Completed',
-  cancelled: 'Cancelled — amount released',
+  cancelled: 'Cancelled — amount released/refunded',
 };
 
 export function statusLabel(s: string) {
@@ -50,7 +53,8 @@ function OrderCard({ order, children }: { order: any; children?: React.ReactNode
           </div>
         </div>
         <div className="text-right">
-          <div className="text-primary font-medium">{formatPrice(parseFloat(order.totalAmount))} held</div>
+          <div className="text-primary font-medium">{formatPrice(parseFloat(order.heldAmount ?? order.totalAmount))} {order.deliveryType === 'regular' ? 'paid' : 'held'}</div>
+          <div className="text-xs text-muted-foreground">{order.deliveryType === 'regular' ? `Regular · delivery fee ${formatPrice(parseFloat(order.deliveryFee ?? '0'))} · 7-day return/exchange` : `Try & Buy · trial fee ${formatPrice(parseFloat(order.trialFee ?? '0'))} non-refundable`} {order.pincode ? `· ${order.pincode}` : ''}</div>
           <div className="text-xs text-amber-400">{statusLabel(order.status)}</div>
           {order.keptAmount != null && (
             <div className="text-xs text-muted-foreground">
@@ -239,8 +243,8 @@ export function DeliveryTrialOrders() {
           )}
           {order.status === 'picked_up' && (
             <>
-              <p className="text-sm text-muted-foreground">At the customer's location, enter the customer's arrival OTP. The 15–30 minute trial timer starts.</p>
-              {otpInput(order, 'Arrival OTP (from customer)', 'arrive', 'Trial started')}
+              <p className="text-sm text-muted-foreground">{order.deliveryType === 'regular' ? "At the customer's location, enter the customer's delivery OTP to complete delivery." : "At the customer's location, enter the customer's arrival OTP. The 15–30 minute trial timer starts."}</p>
+              {otpInput(order, order.deliveryType === 'regular' ? 'Delivery OTP (from customer)' : 'Arrival OTP (from customer)', 'arrive', order.deliveryType === 'regular' ? 'Delivered' : 'Trial started')}
             </>
           )}
           {order.status === 'trial_in_progress' && (
@@ -306,12 +310,28 @@ export function CustomerTrialOrders() {
 
   return (
     <div className="space-y-6 mt-12">
-      <h2 className="text-2xl font-serif text-white">My Home Trial Orders</h2>
+      <h2 className="text-2xl font-serif text-white">My Orders</h2>
       {orders.map((order) => (
         <OrderCard key={order.id} order={order}>
           {['delivery_assigned', 'picked_up'].includes(order.status) && (
-            <OtpBox label="Arrival OTP" otp={order.arrivalOtp}
-              hint="Give this OTP to the delivery person when they reach your home. Your 15–30 minute trial starts then." />
+            <OtpBox label={order.deliveryType === 'regular' ? 'Delivery OTP' : 'Arrival OTP'} otp={order.arrivalOtp}
+              hint={order.deliveryType === 'regular' ? 'Give this OTP to the delivery person when you receive your order.' : 'Give this OTP to the delivery person when they reach your home. Your 15–30 minute trial starts then.'} />
+          )}
+          {order.deliveryType === 'regular' && order.status === 'delivered' && (
+            <div className="flex gap-2">
+              {(['return', 'exchange'] as const).map((rt) => (
+                <button key={rt} className="text-sm text-amber-300 border border-amber-500/30 rounded-md px-4 py-2 capitalize"
+                  onClick={async () => {
+                    try {
+                      await api(token, `/trial-orders/${order.id}/return-request`, { returnType: rt });
+                      toast({ title: `${rt} requested — we will arrange pickup` });
+                      await load();
+                    } catch (e: any) { toast({ title: 'Error', description: e.message, variant: 'destructive' }); }
+                  }}>
+                  Request {rt} (within 7 days)
+                </button>
+              ))}
+            </div>
           )}
           {order.status === 'trial_in_progress' && (
             <OtpBox label="Selection OTP" otp={order.selectionOtp}
@@ -329,7 +349,7 @@ export function CustomerTrialOrders() {
                 }
               }}
               className="text-sm text-red-400 border border-red-500/30 rounded-md px-4 py-2">
-              Cancel trial order
+              Cancel order
             </button>
           )}
         </OrderCard>
@@ -365,7 +385,7 @@ export function AdminTrialOrders() {
 
   return (
     <div className="space-y-6 mb-10">
-      <h2 className="font-serif text-xl text-white">Home Trial Orders (unified flow)</h2>
+      <h2 className="font-serif text-xl text-white">Orders (Regular + Try &amp; Buy)</h2>
       {orders.length === 0 && <p className="text-muted-foreground text-sm">No trial orders yet.</p>}
       {orders.map((order) => (
         <OrderCard key={order.id} order={order}>
@@ -373,6 +393,18 @@ export function AdminTrialOrders() {
             Payment: {order.paymentStatus}
             {order.executiveId ? ` · Executive #${order.executiveId}` : ' · No executive assigned'}
           </div>
+          {order.status === 'return_requested' && (
+            <button className="px-4 py-2 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 text-sm"
+              onClick={async () => {
+                try {
+                  await api(token, `/trial-orders/${order.id}/return/complete`, {});
+                  toast({ title: 'Return/exchange completed' });
+                  await load();
+                } catch (e: any) { toast({ title: 'Error', description: e.message, variant: 'destructive' }); }
+              }}>
+              Pieces received — complete {order.returnType ?? 'return'}{order.returnType === 'return' ? ' + refund items' : ''}
+            </button>
+          )}
           {['ready_for_pickup', 'delivery_assigned', 'merchant_verification'].includes(order.status) && executives.length > 0 && (
             <div className="flex gap-2 items-center">
               <select id={`exec-${order.id}`} className="bg-black/40 border border-white/10 rounded-md px-3 py-2 text-white text-sm">
