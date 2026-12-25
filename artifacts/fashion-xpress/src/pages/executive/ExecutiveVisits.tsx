@@ -53,7 +53,7 @@ export function ExecutiveVisits() {
           </div>
         )}
       </div>
-    </div>
+    </div></div>
   );
 }
 
@@ -189,6 +189,6 @@ function VisitDetail({ visitId }: { visitId: number }) {
           </Button>
         </div>
       )}
-    </div></div>
+    </div>
   );
 }
