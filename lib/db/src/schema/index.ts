@@ -9,3 +9,4 @@ export * from "./orders.js";
 export * from "./cms.js";
 export * from "./partners.js";
 export * from "./pincodes.js";
+export * from "./payments.js";
