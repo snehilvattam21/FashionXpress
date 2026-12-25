@@ -11,7 +11,7 @@
     }
   },
   "dependencies": {
-    "zod": "catalog:"
+    "zod": "^3.25.76"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json"

@@ -54,6 +54,8 @@ export const bookingsTable = pgTable("bookings", {
     .notNull()
     .default("pending"),
   executiveId: integer("executive_id").references(() => executivesTable.id),
+  orderId: integer("order_id"),
+  deliveryOtpVerifiedAt: timestamp("delivery_otp_verified_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -98,7 +100,7 @@ export const invoicesTable = pgTable("invoices", {
   tax: numeric("tax", { precision: 10, scale: 2 }).notNull(),
   total: numeric("total", { precision: 10, scale: 2 }).notNull(),
   paymentMethod: text("payment_method", {
-    enum: ["cash", "upi", "card", "wallet"],
+    enum: ["cash", "upi", "card", "wallet", "razorpay", "netbanking"],
   }).notNull(),
   paymentStatus: text("payment_status", { enum: ["pending", "paid"] })
     .notNull()

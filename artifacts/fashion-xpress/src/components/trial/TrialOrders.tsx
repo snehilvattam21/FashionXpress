@@ -4,7 +4,8 @@ import { useToast } from '@/components/ui/use-toast';
 import { formatPrice } from '@/lib/utils';
 import { Loader2, MapPin, Phone, Check, X } from 'lucide-react';
 
-const API_BASE = import.meta.env.VITE_API_URL || '';
+import { getApiBaseUrl } from '@/lib/api-config';
+const API_BASE = getApiBaseUrl();
 
 export const STATUS_LABELS: Record<string, string> = {
   payment_pending: 'Payment pending (hold not completed)',

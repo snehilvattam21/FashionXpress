@@ -1,3 +1,4 @@
+import { DeliveryTrialOrders } from '@/components/trial/TrialOrders';
 import React, { useState } from 'react';
 import { useListMyVisits, useGetBooking, useGenerateBookingInvoice, useUpdateBookingProductStatus } from '@workspace/api-client-react';
 import { Loader2, MapPin, Phone, MessageCircle, Navigation, CheckCircle2, XCircle } from 'lucide-react';
@@ -5,7 +6,6 @@ import { formatPrice } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
-import { DeliveryTrialOrders } from '@/components/trial/TrialOrders';
 
 export function ExecutiveVisits() {
   const [selectedVisitId, setSelectedVisitId] = useState<number | null>(null);
@@ -14,10 +14,7 @@ export function ExecutiveVisits() {
   if (isLoading) return <div className="p-8 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
 
   return (
-    <div className="flex h-screen bg-black">
-      <div className="w-[420px] border-r border-white/5 overflow-y-auto bg-card/10 hidden lg:block">
-        <DeliveryTrialOrders />
-      </div>
+    <div className="bg-black"><div className="p-6"><DeliveryTrialOrders /></div><div className="flex h-screen bg-black">
       {/* List sidebar */}
       <div className="w-80 border-r border-white/5 flex flex-col bg-card/20 overflow-y-auto">
         <div className="p-6 border-b border-white/5 sticky top-0 bg-black/80 backdrop-blur-md z-10">
@@ -192,6 +189,6 @@ function VisitDetail({ visitId }: { visitId: number }) {
           </Button>
         </div>
       )}
-    </div>
+    </div></div>
   );
 }

@@ -212,9 +212,9 @@ router.get("/serviceable", async (req, res) => {
   res.json({
     serviceable: Boolean(row),
     pincode,
-    areaName: row?.areaName ?? null,
+    areaName: row?.area ?? null,
     message: row
-      ? `We deliver to ${row.areaName} (${pincode}).`
+      ? `We deliver to ${row.area} (${pincode}).`
       : `Unserviceable Area: we do not deliver to ${pincode} yet. You can keep browsing; ordering opens when we reach your area.`,
     config: checkoutConfig(),
   });
@@ -239,10 +239,10 @@ router.post("/admin/pincodes", requireAuth("admin"), async (req: AuthedRequest, 
     return void res.status(400).json({ error: "Valid 6-digit pincode and area name required" });
   const [row] = await db
     .insert(serviceablePincodesTable)
-    .values({ pincode, areaName, isActive: req.body?.isActive !== false })
+    .values({ pincode, area: areaName, city: String(req.body?.city ?? 'Adilabad'), state: String(req.body?.state ?? 'Telangana'), isActive: req.body?.isActive !== false })
     .onConflictDoUpdate({
       target: serviceablePincodesTable.pincode,
-      set: { areaName, isActive: req.body?.isActive !== false },
+      set: { area: areaName, isActive: req.body?.isActive !== false },
     })
     .returning();
   res.status(201).json(row);
@@ -347,7 +347,7 @@ router.post(
         });
         return;
       }
-      const rzpOrder = await createRazorpayOrder(total, order!.orderNumber, deliveryType === "regular");
+      const rzpOrder = await createTrialRazorpayOrder(total, order!.orderNumber, deliveryType === "regular");
       const [updated] = await db
         .update(ordersTable)
         .set({ razorpayOrderId: rzpOrder.id })
