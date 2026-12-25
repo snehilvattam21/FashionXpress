@@ -19,7 +19,7 @@ const PERKS = [
 ];
 
 const HOW_IT_WORKS = [
-  { n: '01', icon: Home,        title: 'Book a Visit',          desc: 'Choose up to 5 pieces and fill in your details. A small trial fee may apply and is adjusted if you buy.' },
+  { n: '01', icon: Home,        title: 'Book a Visit',          desc: 'Choose unlimited pieces and fill in your details. A small trial fee may apply and is adjusted if you buy.' },
   { n: '02', icon: Users,       title: 'Executive Confirms',    desc: 'Our Fashion Executive calls to confirm your style preferences, sizes & schedule.' },
   { n: '03', icon: ShoppingBag, title: 'We Bring The Store',    desc: 'Our agent picks your pieces directly from the local merchant shop — no dark store — and arrives in 60–90 minutes.' },
   { n: '04', icon: CheckCircle2,title: 'Try & Pay For Keeps',   desc: 'Try at home, confirm with OTP, and pay only for what you keep. Keep at least 1 piece or the trial/delivery fee applies; the rest goes back to the shop.' },

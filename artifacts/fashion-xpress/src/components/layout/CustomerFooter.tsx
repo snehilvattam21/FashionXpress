@@ -14,7 +14,7 @@ export function CustomerFooter() {
             <span className="font-serif font-bold text-lg md:text-xl tracking-widest uppercase text-white">THE FASHION XPRESS</span>
           </Link>
           <p className="text-muted-foreground text-sm leading-relaxed mb-6">
-            Your local shops, at your home. Try up to 5 pieces, pay only for what you keep.
+            Your local shops, at your home. Try unlimited pieces, pay only for what you keep.
           </p>
           <div className="flex gap-4">
             <a href="#" className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center text-white/70 hover:text-primary hover:border-primary transition-colors">
