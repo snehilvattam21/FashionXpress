@@ -346,7 +346,7 @@ export function BookVisitPage() {
                   </Button>
 
                   <p className="text-[10px] text-muted-foreground/60 text-center tracking-wide">
-                    By booking, you agree to our trial terms: max 5 pieces, pay only for what you keep (OTP confirmed). A small trial fee may apply and is adjusted if you buy; keep at least 1 piece or the trial/delivery fee applies.
+                    By booking, you agree to our trial terms: unlimited pieces, pay only for what you keep (OTP confirmed). A small trial fee may apply and is adjusted if you buy; keep at least 1 piece or the trial/delivery fee applies.
                   </p>
                 </div>
 
