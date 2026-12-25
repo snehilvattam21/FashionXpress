@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "buildCommand": "pnpm --filter @workspace/api-zod --filter @workspace/db run build && pnpm --filter @workspace/api-server run build",
+  "functions": {
+    "artifacts/api-server/api/index.js": {
+      "includeFiles": "artifacts/api-server/dist/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/artifacts/api-server/api/index"
+    }
+  ]
+}
