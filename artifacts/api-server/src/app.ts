@@ -29,7 +29,27 @@ app.use(
   }),
 );
 
-app.use(cors({ origin: true, credentials: true }));
+// CORS: allow production domains and any Vercel preview (*.vercel.app), plus local dev.
+const corsOrigin = (
+  origin: string | undefined,
+  callback: (err: Error | null, allow?: boolean) => void,
+) => {
+  if (!origin) return callback(null, true);
+  try {
+    const { hostname, protocol } = new URL(origin);
+    const allowed =
+      hostname === "thefashionxpress.com" ||
+      hostname === "www.thefashionxpress.com" ||
+      hostname.endsWith(".vercel.app") ||
+      hostname === "localhost" ||
+      hostname === "127.0.0.1";
+    if (allowed && (protocol === "https:" || hostname === "localhost" || hostname === "127.0.0.1")) {
+      return callback(null, true);
+    }
+  } catch { /* reject below */ }
+  return callback(new Error(`CORS: origin not allowed: ${origin}`));
+};
+app.use(cors({ origin: corsOrigin, credentials: true }));
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
