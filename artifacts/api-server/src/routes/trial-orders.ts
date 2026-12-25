@@ -131,12 +131,20 @@ async function releaseAllStock(orderId: number) {
  * or 0 for full release). Remainder is released (manual capture) or
  * refunded (already-captured fallback).
  */
-async function settle(order: any, captureInr: number) {
+type PaymentStatus = (typeof ordersTable.$inferSelect)["paymentStatus"];
+type SettleResult = {
+  paymentStatus: PaymentStatus;
+  keptAmount: string;
+  releasedAmount: string;
+  razorpayRefundId: string | null;
+};
+
+async function settle(order: any, captureInr: number): Promise<SettleResult> {
   const held = parseFloat(order.heldAmount ?? order.totalAmount);
   const releaseInr = Math.max(0, held - captureInr);
   if (!order.razorpayPaymentId || !razorpayConfigured()) {
     return {
-      paymentStatus: order.razorpayPaymentId ? "refund_pending" : order.paymentStatus,
+      paymentStatus: (order.razorpayPaymentId ? "refund_pending" : order.paymentStatus) as PaymentStatus,
       keptAmount: captureInr.toFixed(2),
       releasedAmount: releaseInr.toFixed(2),
       razorpayRefundId: null as string | null,
