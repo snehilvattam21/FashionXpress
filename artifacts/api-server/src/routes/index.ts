@@ -14,6 +14,7 @@ import partnersRouter from "./partners";
 import contentRouter from "./content";
 import uploadRouter from "./upload";
 import merchantsRouter from "./merchants";
+import trialOrdersRouter from "./trial-orders";
 
 const router: IRouter = Router();
 
@@ -32,5 +33,6 @@ router.use(partnersRouter);
 router.use(contentRouter);
 router.use(uploadRouter);
 router.use(merchantsRouter);
+router.use(trialOrdersRouter);
 
 export default router;
