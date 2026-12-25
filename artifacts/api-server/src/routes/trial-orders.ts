@@ -21,7 +21,7 @@ import {
   trialMinutes,
   regularDeliveryFeeInr,
   checkoutConfig,
-  createRazorpayOrder,
+  createTrialRazorpayOrder,
   verifyPaymentSignature,
   capturePayment,
   refundPayment,
