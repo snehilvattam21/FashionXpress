@@ -282,3 +282,122 @@ export function DeliveryTrialOrders() {
     </div>
   );
 }
+
+/** Customer: my trial orders with arrival + selection OTPs. */
+export function CustomerTrialOrders() {
+  const { token } = useAuth();
+  const { toast } = useToast();
+  const [orders, setOrders] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = async () => {
+    try {
+      setOrders(await api(token, '/trial-orders/mine'));
+    } catch (e: any) {
+      toast({ title: 'Error loading your trial orders', description: e.message, variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => { if (token) load(); }, [token]);
+
+  if (loading) return <div className="p-8 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
+  if (orders.length === 0) return null;
+
+  return (
+    <div className="space-y-6 mt-12">
+      <h2 className="text-2xl font-serif text-white">My Home Trial Orders</h2>
+      {orders.map((order) => (
+        <OrderCard key={order.id} order={order}>
+          {['delivery_assigned', 'picked_up'].includes(order.status) && (
+            <OtpBox label="Arrival OTP" otp={order.arrivalOtp}
+              hint="Give this OTP to the delivery person when they reach your home. Your 15–30 minute trial starts then." />
+          )}
+          {order.status === 'trial_in_progress' && (
+            <OtpBox label="Selection OTP" otp={order.selectionOtp}
+              hint="After choosing what to keep, give this OTP to confirm. Kept amount is debited and the balance released to you." />
+          )}
+          {['payment_pending', 'merchant_verification', 'ready_for_pickup', 'delivery_assigned'].includes(order.status) && (
+            <button
+              onClick={async () => {
+                try {
+                  await api(token, `/trial-orders/${order.id}/cancel`, {});
+                  toast({ title: 'Order cancelled — held amount released' });
+                  await load();
+                } catch (e: any) {
+                  toast({ title: 'Error', description: e.message, variant: 'destructive' });
+                }
+              }}
+              className="text-sm text-red-400 border border-red-500/30 rounded-md px-4 py-2">
+              Cancel trial order
+            </button>
+          )}
+        </OrderCard>
+      ))}
+    </div>
+  );
+}
+
+/** Admin: all trial orders, assign delivery, see every OTP/status. */
+export function AdminTrialOrders() {
+  const { token } = useAuth();
+  const { toast } = useToast();
+  const [orders, setOrders] = useState<any[]>([]);
+  const [executives, setExecutives] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = async () => {
+    try {
+      setOrders(await api(token, '/trial-orders/admin'));
+      const res = await fetch(`${API_BASE}/api/executives`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) setExecutives(await res.json());
+    } catch (e: any) {
+      toast({ title: 'Error loading trial orders', description: e.message, variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => { if (token) load(); }, [token]);
+
+  if (loading) return <div className="p-8 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
+
+  return (
+    <div className="space-y-6 mb-10">
+      <h2 className="font-serif text-xl text-white">Home Trial Orders (unified flow)</h2>
+      {orders.length === 0 && <p className="text-muted-foreground text-sm">No trial orders yet.</p>}
+      {orders.map((order) => (
+        <OrderCard key={order.id} order={order}>
+          <div className="text-xs text-muted-foreground">
+            Payment: {order.paymentStatus}
+            {order.executiveId ? ` · Executive #${order.executiveId}` : ' · No executive assigned'}
+          </div>
+          {['ready_for_pickup', 'delivery_assigned', 'merchant_verification'].includes(order.status) && executives.length > 0 && (
+            <div className="flex gap-2 items-center">
+              <select id={`exec-${order.id}`} className="bg-black/40 border border-white/10 rounded-md px-3 py-2 text-white text-sm">
+                {executives.map((e: any) => (
+                  <option key={e.id} value={e.id}>{e.name ?? `Executive #${e.id}`}</option>
+                ))}
+              </select>
+              <button
+                onClick={async () => {
+                  const sel = document.getElementById(`exec-${order.id}`) as HTMLSelectElement;
+                  try {
+                    await api(token, `/trial-orders/${order.id}/assign`, { executiveId: Number(sel.value) });
+                    toast({ title: 'Delivery person assigned' });
+                    await load();
+                  } catch (e: any) {
+                    toast({ title: 'Error', description: e.message, variant: 'destructive' });
+                  }
+                }}
+                className="px-4 py-2 rounded-md bg-primary text-black text-sm font-semibold">
+                Assign delivery
+              </button>
+            </div>
+          )}
+        </OrderCard>
+      ))}
+    </div>
+  );
+}
