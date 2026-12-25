@@ -47,7 +47,7 @@ const FEATURES = [
   {
     icon: Shield,
     title: "Zero Risk",
-    desc: "Pay only for what you keep after trial, confirmed with OTP. A small trial fee may apply and is adjusted if you buy; keep at least 1 piece or the trial/delivery fee applies.",
+    desc: "Pay only for what you keep after trial, confirmed with OTP. Try & Buy fee is non-refundable and no returns after the selection OTP; Regular delivery has 7-day return/exchange. Ordering only in serviceable pincodes.",
     color: "text-emerald-400",
     bg: "bg-emerald-500/10 border-emerald-500/20",
   },
@@ -346,7 +346,7 @@ export function BookVisitPage() {
                   </Button>
 
                   <p className="text-[10px] text-muted-foreground/60 text-center tracking-wide">
-                    By booking, you agree to our trial terms: unlimited pieces, pay only for what you keep (OTP confirmed). A small trial fee may apply and is adjusted if you buy; keep at least 1 piece or the trial/delivery fee applies.
+                    By booking, you agree to our trial terms: unlimited pieces, pay only for what you keep (OTP confirmed). Try & Buy fee is non-refundable and no returns after the selection OTP; Regular delivery has 7-day return/exchange. Ordering only in serviceable pincodes.
                   </p>
                 </div>
 

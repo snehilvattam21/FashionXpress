@@ -35,13 +35,15 @@ export const TRIAL_ORDER_STATUSES = [
   "trial_in_progress",
   "selection_done",
   "returning_to_merchant",
+  "delivered",
+  "return_requested",
+  "return_completed",
   "completed",
   "cancelled",
   "pending",
   "confirmed",
   "processing",
   "shipped",
-  "delivered",
 ] as const;
 
 export const ordersTable = pgTable("orders", {
@@ -82,6 +84,19 @@ export const ordersTable = pgTable("orders", {
   trialFee: numeric("trial_fee", { precision: 10, scale: 2 })
     .notNull()
     .default("0"),
+  // regular = pay in full + delivery fee, 7-day return/exchange.
+  // try_and_buy = hold, rider waits, no returns after selection OTP.
+  deliveryType: text("delivery_type", { enum: ["try_and_buy", "regular"] })
+    .notNull()
+    .default("try_and_buy"),
+  deliveryFee: numeric("delivery_fee", { precision: 10, scale: 2 })
+    .notNull()
+    .default("0"),
+  pincode: text("pincode"),
+  deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+  returnType: text("return_type", { enum: ["return", "exchange"] }),
+  returnReason: text("return_reason"),
+  returnRequestedAt: timestamp("return_requested_at", { withTimezone: true }),
   // OTP checkpoints. Stored plain so the owning party can view them in
   // their app; the API only serialises an OTP to its owner, never to the
   // delivery executive.

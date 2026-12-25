@@ -200,7 +200,7 @@ export function ProductDetailPage() {
               </Button>
             </div>
             <p className="text-xs text-muted-foreground text-center mt-4">
-              Try at home first (unlimited pieces per trial). Pay only for what you keep, confirmed with OTP. A small trial fee may apply and is adjusted if you buy.
+              Try at home first (unlimited pieces per trial). Pay only for what you keep, confirmed with OTP. Try & Buy fee is non-refundable; Regular delivery offers 7-day return/exchange.
             </p>
           </div>
         </div>
