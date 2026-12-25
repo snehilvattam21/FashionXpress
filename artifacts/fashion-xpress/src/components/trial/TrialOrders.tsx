@@ -1,0 +1,284 @@
+import React, { useEffect, useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/components/ui/use-toast';
+import { formatPrice } from '@/lib/utils';
+import { Loader2, MapPin, Phone, Check, X } from 'lucide-react';
+
+const API_BASE = import.meta.env.VITE_API_URL || '';
+
+export const STATUS_LABELS: Record<string, string> = {
+  payment_pending: 'Payment pending (hold not completed)',
+  payment_failed: 'Payment failed',
+  merchant_verification: 'Merchant verifying pieces',
+  merchant_rejected: 'Merchant could not fulfil — amount released',
+  ready_for_pickup: 'Ready for pickup — delivery being assigned',
+  delivery_assigned: 'Delivery person assigned',
+  picked_up: 'Picked up from shop, on the way',
+  trial_in_progress: 'Home trial in progress',
+  selection_done: 'Selection done',
+  returning_to_merchant: 'Returning pieces to shop',
+  completed: 'Completed',
+  cancelled: 'Cancelled — amount released',
+};
+
+export function statusLabel(s: string) {
+  return STATUS_LABELS[s] ?? s.replace(/_/g, ' ');
+}
+
+async function api(token: string | null, path: string, body?: unknown) {
+  const res = await fetch(`${API_BASE}/api${path}`, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data;
+}
+
+function OrderCard({ order, children }: { order: any; children?: React.ReactNode }) {
+  return (
+    <div className="bg-card border border-white/5 rounded-xl p-6 space-y-4">
+      <div className="flex flex-wrap justify-between gap-3">
+        <div>
+          <div className="font-mono font-bold text-white">{order.orderNumber}</div>
+          <div className="text-xs text-muted-foreground">
+            {new Date(order.createdAt).toLocaleString()}
+          </div>
+        </div>
+        <div className="text-right">
+          <div className="text-primary font-medium">{formatPrice(parseFloat(order.totalAmount))} held</div>
+          <div className="text-xs text-amber-400">{statusLabel(order.status)}</div>
+          {order.keptAmount != null && (
+            <div className="text-xs text-muted-foreground">
+              Kept {formatPrice(parseFloat(order.keptAmount))} · Released{' '}
+              {formatPrice(parseFloat(order.releasedAmount ?? '0'))}
+            </div>
+          )}
+        </div>
+      </div>
+      {order.customer && (
+        <div className="text-sm text-white/80 space-y-1">
+          <div>{order.customer.name} {order.customer.phone ? `· ${order.customer.phone}` : ''}</div>
+          <div className="flex items-start gap-1 text-muted-foreground">
+            <MapPin className="w-3.5 h-3.5 mt-0.5" /> {order.shippingAddress}
+          </div>
+        </div>
+      )}
+      <div className="divide-y divide-white/5">
+        {order.items?.map((item: any) => (
+          <div key={item.id} className="py-2 flex justify-between text-sm">
+            <span className="text-white/90">
+              {item.product?.name} · Size {item.size} · {item.color} × {item.quantity}
+              {item.trialStatus && item.trialStatus !== 'pending' && (
+                <span className={item.trialStatus === 'kept' ? ' text-emerald-400' : ' text-muted-foreground'}>
+                  {' '}— {item.trialStatus}
+                </span>
+              )}
+            </span>
+            <span className="text-white/70">{formatPrice(parseFloat(item.priceAtSale) * item.quantity)}</span>
+          </div>
+        ))}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function OtpBox({ label, otp, hint }: { label: string; otp?: string; hint: string }) {
+  if (!otp) return null;
+  return (
+    <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-center">
+      <div className="text-xs uppercase tracking-widest text-muted-foreground">{label}</div>
+      <div className="text-3xl font-mono font-bold text-primary tracking-[0.3em]">{otp}</div>
+      <div className="text-xs text-muted-foreground mt-1">{hint}</div>
+    </div>
+  );
+}
+
+/** Merchant: verify pieces, confirm/reject, show pickup + return OTPs. */
+export function MerchantTrialOrders() {
+  const { token } = useAuth();
+  const { toast } = useToast();
+  const [orders, setOrders] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState<number | null>(null);
+
+  const load = async () => {
+    try {
+      setOrders(await api(token, '/trial-orders/merchant'));
+    } catch (e: any) {
+      toast({ title: 'Error loading trial orders', description: e.message, variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => { if (token) load(); }, [token]);
+
+  const confirm = async (id: number, accept: boolean) => {
+    setBusy(id);
+    try {
+      await api(token, `/trial-orders/${id}/merchant/confirm`, { accept });
+      toast({ title: accept ? 'Confirmed — keep pieces ready for pickup' : 'Rejected — customer amount released' });
+      await load();
+    } catch (e: any) {
+      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (loading) return <div className="p-8 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
+  if (orders.length === 0)
+    return <p className="text-muted-foreground text-sm">No trial orders yet. Paid trial orders from your shop will appear here for verification.</p>;
+
+  return (
+    <div className="space-y-6">
+      {orders.map((order) => (
+        <OrderCard key={order.id} order={order}>
+          {order.status === 'merchant_verification' && (
+            <div className="flex gap-3">
+              <button disabled={busy === order.id} onClick={() => confirm(order.id, true)}
+                className="flex-1 py-3 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-sm font-medium disabled:opacity-50">
+                <Check className="w-4 h-4 inline mr-1" /> Pieces verified — ready for pickup
+              </button>
+              <button disabled={busy === order.id} onClick={() => confirm(order.id, false)}
+                className="px-5 py-3 rounded-md bg-red-500/10 text-red-400 border border-red-500/30 text-sm font-medium disabled:opacity-50">
+                <X className="w-4 h-4 inline mr-1" /> Cannot fulfil
+              </button>
+            </div>
+          )}
+          {['delivery_assigned', 'ready_for_pickup'].includes(order.status) && (
+            <OtpBox label="Pickup OTP" otp={order.pickupOtp}
+              hint="Give this OTP to the delivery person only when handing over all pieces." />
+          )}
+          {order.status === 'returning_to_merchant' && (
+            <OtpBox label="Return OTP" otp={order.returnOtp}
+              hint="Give this OTP after checking returned pieces are back in your shop." />
+          )}
+        </OrderCard>
+      ))}
+    </div>
+  );
+}
+
+/** Delivery: pickup OTP -> arrival OTP -> kept/return + selection OTP -> return OTP. */
+export function DeliveryTrialOrders() {
+  const { token } = useAuth();
+  const { toast } = useToast();
+  const [orders, setOrders] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [otp, setOtp] = useState<Record<number, string>>({});
+  const [kept, setKept] = useState<Record<number, number[]>>({});
+  const [busy, setBusy] = useState<number | null>(null);
+
+  const load = async () => {
+    try {
+      setOrders(await api(token, '/trial-orders/delivery'));
+    } catch (e: any) {
+      toast({ title: 'Error loading trial orders', description: e.message, variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => { if (token) load(); }, [token]);
+
+  const act = async (id: number, step: string, body: unknown, done: string) => {
+    setBusy(id);
+    try {
+      const data = await api(token, `/trial-orders/${id}/delivery/${step}`, body);
+      toast({ title: done, description: data.releasedAmount ? `Released to customer: ${formatPrice(parseFloat(data.releasedAmount))}` : undefined });
+      setOtp((o) => ({ ...o, [id]: '' }));
+      await load();
+    } catch (e: any) {
+      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (loading) return <div className="p-8 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
+  if (orders.length === 0)
+    return <p className="text-muted-foreground text-sm p-6">No trial orders assigned to you.</p>;
+
+  const otpInput = (order: any, label: string, step: string, done: string, extra?: object) => (
+    <div className="flex gap-2">
+      <input
+        value={otp[order.id] ?? ''}
+        onChange={(e) => setOtp((o) => ({ ...o, [order.id]: e.target.value.replace(/\D/g, '').slice(0, 6) }))}
+        placeholder={label}
+        inputMode="numeric"
+        className="flex-1 bg-black/40 border border-white/10 rounded-md px-4 py-3 text-white font-mono tracking-widest"
+      />
+      <button disabled={busy === order.id || (otp[order.id] ?? '').length !== 6}
+        onClick={() => act(order.id, step, { otp: otp[order.id], ...extra }, done)}
+        className="px-5 py-3 rounded-md bg-primary text-black text-sm font-semibold disabled:opacity-50">
+        Confirm
+      </button>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6 p-6 overflow-y-auto">
+      <h2 className="text-xl font-serif text-white">Trial Orders</h2>
+      {orders.map((order) => (
+        <OrderCard key={order.id} order={order}>
+          {order.customer?.phone && (
+            <a href={`tel:${order.customer.phone}`} className="text-sm text-emerald-400 flex items-center gap-1">
+              <Phone className="w-3.5 h-3.5" /> Call customer
+            </a>
+          )}
+          {order.status === 'delivery_assigned' && (
+            <>
+              <p className="text-sm text-muted-foreground">Collect all pieces from the merchant shop, then enter the merchant's pickup OTP.</p>
+              {otpInput(order, 'Pickup OTP (from merchant)', 'pickup', 'Picked up')}
+            </>
+          )}
+          {order.status === 'picked_up' && (
+            <>
+              <p className="text-sm text-muted-foreground">At the customer's location, enter the customer's arrival OTP. The 15–30 minute trial timer starts.</p>
+              {otpInput(order, 'Arrival OTP (from customer)', 'arrive', 'Trial started')}
+            </>
+          )}
+          {order.status === 'trial_in_progress' && (
+            <>
+              <p className="text-sm text-muted-foreground">
+                Trial ends {order.trialEndsAt ? new Date(order.trialEndsAt).toLocaleTimeString() : ''}.
+                Mark what the customer keeps; the rest returns to the shop.
+              </p>
+              <div className="space-y-2">
+                {order.items?.map((item: any) => {
+                  const isKept = (kept[order.id] ?? []).includes(item.id);
+                  return (
+                    <div key={item.id} className="flex gap-2">
+                      <button
+                        onClick={() => setKept((k) => ({ ...k, [order.id]: Array.from(new Set([...(k[order.id] ?? []), item.id])) }))}
+                        className={`flex-1 py-2 rounded text-xs uppercase tracking-widest border ${isKept ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'border-white/10 text-white/60'}`}>
+                        Keep — {item.product?.name}
+                      </button>
+                      <button
+                        onClick={() => setKept((k) => ({ ...k, [order.id]: (k[order.id] ?? []).filter((x) => x !== item.id) }))}
+                        className={`flex-1 py-2 rounded text-xs uppercase tracking-widest border ${!isKept ? 'bg-white/10 text-white border-white/30' : 'border-white/10 text-white/60'}`}>
+                        Return
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+              {otpInput(order, 'Selection OTP (from customer)', 'selection', 'Selection confirmed — kept amount debited, balance released', { keptItemIds: kept[order.id] ?? [] })}
+            </>
+          )}
+          {order.status === 'returning_to_merchant' && (
+            <>
+              <p className="text-sm text-muted-foreground">Return the pieces to the merchant shop, then enter the merchant's return OTP to close the order.</p>
+              {otpInput(order, 'Return OTP (from merchant)', 'return', 'Order completed')}
+            </>
+          )}
+        </OrderCard>
+      ))}
+    </div>
+  );
+}

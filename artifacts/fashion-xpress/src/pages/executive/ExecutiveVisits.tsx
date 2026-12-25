@@ -5,6 +5,7 @@ import { formatPrice } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
+import { DeliveryTrialOrders } from '@/components/trial/TrialOrders';
 
 export function ExecutiveVisits() {
   const [selectedVisitId, setSelectedVisitId] = useState<number | null>(null);
@@ -14,6 +15,9 @@ export function ExecutiveVisits() {
 
   return (
     <div className="flex h-screen bg-black">
+      <div className="w-[420px] border-r border-white/5 overflow-y-auto bg-card/10 hidden lg:block">
+        <DeliveryTrialOrders />
+      </div>
       {/* List sidebar */}
       <div className="w-80 border-r border-white/5 flex flex-col bg-card/20 overflow-y-auto">
         <div className="p-6 border-b border-white/5 sticky top-0 bg-black/80 backdrop-blur-md z-10">

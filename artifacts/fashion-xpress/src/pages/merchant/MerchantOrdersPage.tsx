@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import { formatPrice } from '@/lib/utils';
+import { MerchantTrialOrders } from '@/components/trial/TrialOrders';
 import { 
   ClipboardList, 
   User, 
@@ -137,6 +138,13 @@ export function MerchantOrdersPage() {
           Refresh Orders
         </button>
       </div>
+
+      <div className="mb-10">
+        <h2 className="font-serif text-xl text-white mb-1">Home Trial Orders</h2>
+        <p className="text-muted-foreground text-sm mb-4">Verify pieces, confirm pickup, and share OTPs only at handover.</p>
+        <MerchantTrialOrders />
+      </div>
+      <h2 className="font-serif text-xl text-white mb-4">All Orders</h2>
 
       {orders.length === 0 ? (
         <div className="text-center py-20 border border-white/5 rounded-xl bg-card/20">
