@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/context/AuthContext';
 import { useListHomeVisitCart } from '@workspace/api-client-react';
+import { CustomerTrialOrders } from '@/components/trial/TrialOrders';
 
 export function CartPage() {
   const [, setLocation] = useLocation();
@@ -17,6 +18,7 @@ export function CartPage() {
   const [removingId, setRemovingId] = useState<number | null>(null);
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<any>(null);
+  const [address, setAddress] = useState('');
 
   const API_BASE =
     import.meta.env.VITE_API_URL || "";
@@ -44,46 +46,74 @@ export function CartPage() {
 
   const totalEstimate = cartItems?.reduce((sum, item) => sum + (item.product.sellingPrice * item.quantity), 0) || 0;
 
+  const loadRazorpay = () =>
+    new Promise<boolean>((resolve) => {
+      if ((window as any).Razorpay) return resolve(true);
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+
   const handleReservePickup = async () => {
+    if (address.trim().length < 8) {
+      toast({ title: 'Add your home address', description: 'The delivery person brings the pieces to this address for your trial.', variant: 'destructive' });
+      return;
+    }
     setIsPlacingOrder(true);
     try {
-      const res = await fetch(`${API_BASE}/api/orders/checkout`, {
+      const res = await fetch(`${API_BASE}/api/trial-orders/checkout`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          shippingAddress: "Store Pickup Reservation",
-          specialRequirements: "Pickup selected items in-store"
-        })
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ shippingAddress: address.trim() }),
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
 
-      if (!res.ok) {
-        const errorText = await res.text();
-        throw new Error(errorText || `Error ${res.status}`);
+      if (!data.paymentsConfigured) {
+        toast({ title: 'Payments not configured yet', description: data.message, variant: 'destructive' });
+        setConfirmedOrder(data.order);
+        return;
       }
-
-      const orderData = await res.json();
-      setConfirmedOrder(orderData);
-      
-      // Invalidate queries to refresh cart
-      queryClient.invalidateQueries({ queryKey: ['/api/home-visit-cart'] });
-    } catch (err: any) {
-      toast({
-        title: "Reservation Failed",
-        description: err.message,
-        variant: "destructive",
+      if (!(await loadRazorpay())) throw new Error('Could not load payment checkout. Please retry.');
+      const rzp = new (window as any).Razorpay({
+        key: data.razorpay.keyId,
+        amount: data.razorpay.amount,
+        currency: data.razorpay.currency,
+        order_id: data.razorpay.orderId,
+        name: 'The Fashion Xpress',
+        description: 'Home trial hold — pay only for what you keep, balance released',
+        handler: async (response: any) => {
+          try {
+            const verifyRes = await fetch(`${API_BASE}/api/trial-orders/${data.order.id}/payment/verify`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+              body: JSON.stringify(response),
+            });
+            const verifyData = await verifyRes.json().catch(() => ({}));
+            if (!verifyRes.ok) throw new Error(verifyData.error || 'Payment verification failed');
+            setConfirmedOrder(verifyData.order);
+            queryClient.invalidateQueries({ queryKey: ['/api/home-visit-cart'] });
+          } catch (err: any) {
+            toast({ title: 'Payment verification failed', description: err.message, variant: 'destructive' });
+          } finally {
+            setIsPlacingOrder(false);
+          }
+        },
+        modal: { ondismiss: () => setIsPlacingOrder(false) },
       });
-    } finally {
+      rzp.open();
+    } catch (err: any) {
+      toast({ title: 'Trial order failed', description: err.message, variant: 'destructive' });
       setIsPlacingOrder(false);
     }
   };
 
   return (
     <div className="max-w-5xl mx-auto px-6 py-12">
-      <h1 className="text-4xl font-serif text-white mb-2">Store Pick-up Selection</h1>
-      <p className="text-muted-foreground mb-12">Review the items you've selected for in-store pickup.</p>
+      <h1 className="text-4xl font-serif text-white mb-2">Home Trial Bag</h1>
+      <p className="text-muted-foreground mb-12">Unlimited pieces from one local shop, brought to your home. Try for 15–30 minutes, keep what you love.</p>
 
       {!cartItems || cartItems.length === 0 ? (
         <div className="text-center py-24 border border-white/5 rounded-2xl bg-card/30">
@@ -133,7 +163,7 @@ export function CartPage() {
 
           <div className="w-full lg:w-96">
             <div className="bg-card border border-white/5 rounded-2xl p-8 sticky top-24">
-              <h3 className="font-serif text-xl text-white mb-6">Pick-up Summary</h3>
+              <h3 className="font-serif text-xl text-white mb-6">Trial Summary</h3>
               
               <div className="space-y-4 mb-8">
                 <div className="flex justify-between text-sm">
@@ -141,36 +171,46 @@ export function CartPage() {
                   <span className="text-white font-medium">{cartItems.length}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Estimated Value</span>
+                  <span className="text-muted-foreground">Total value of pieces</span>
                   <span className="text-white font-medium">{formatPrice(totalEstimate)}</span>
                 </div>
                 <div className="flex justify-between text-sm pt-4 border-t border-white/5">
-                  <span className="text-muted-foreground">Upfront Payment</span>
-                  <span className="text-primary font-medium">{formatPrice(0)}</span>
+                  <span className="text-muted-foreground">Amount held now</span>
+                  <span className="text-primary font-medium">{formatPrice(totalEstimate)}</span>
                 </div>
               </div>
 
               <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 mb-8">
                 <p className="text-xs text-primary/80 leading-relaxed text-center">
-                  Review your trial bag (unlimited pieces). We bring them from the local merchant shop in 60–90 minutes. Pay only for what you keep, confirmed with OTP; a small trial fee may apply and is adjusted if you buy. Keep at least 1 piece or the trial/delivery fee applies.
+                  Full amount is held (not charged) to confirm your trial. Merchant verifies the pieces, delivery brings them in 60–90 minutes and waits 15–30 minutes. Keep what you love — only that amount is debited, the balance is released. Keep at least 1 piece or the trial fee applies. OTP confirms every step.
                 </p>
               </div>
 
+              <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-2">Your home address for the trial</label>
+              <textarea
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="House no, street, area, Adilabad pincode"
+                rows={3}
+                className="w-full bg-black/40 border border-white/10 rounded-md px-4 py-3 text-white text-sm mb-6"
+              />
               <Button 
                 className="w-full h-14 text-sm tracking-widest uppercase"
                 onClick={handleReservePickup}
                 disabled={isPlacingOrder}
               >
                 {isPlacingOrder ? (
-                  <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Reserving...</>
+                  <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Placing trial order...</>
                 ) : (
-                  <><span className="mr-1">Reserve Pickup</span><ArrowRight className="w-4 h-4" /></>
+                  <><span className="mr-1">Hold Amount & Book Home Trial</span><ArrowRight className="w-4 h-4" /></>
                 )}
               </Button>
             </div>
           </div>
         </div>
       )}
+
+      <CustomerTrialOrders />
 
       {/* Confirmation Modal */}
       {confirmedOrder && (
@@ -180,9 +220,9 @@ export function CartPage() {
               <Check className="w-8 h-8 text-primary" />
             </div>
             
-            <h2 className="font-serif text-2xl text-white mb-3">Reservation Confirmed!</h2>
+            <h2 className="font-serif text-2xl text-white mb-3">Trial Order Update</h2>
             <p className="text-muted-foreground text-sm mb-6 leading-relaxed">
-              Your order has been confirmed successfully! You can collect your items from the **Merchant Store**.
+              Your amount is held and the merchant is verifying your pieces. Your arrival and selection OTPs are in My Home Trial Orders below — share them only with the delivery person at your home.
             </p>
             
             <div className="bg-white/5 border border-white/10 rounded-lg p-4 mb-6">
